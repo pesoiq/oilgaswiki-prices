@@ -1,7 +1,3 @@
-<!--
-  OilGasWiki — Top Live Oil & Arab Crudes Ticker Bar Gadget
-  Paste into Blogger Dashboard -> التنسيق (Layout) -> إضافة أداة (Add a Gadget) -> HTML/JavaScript
--->
 <div id="ogw-ticker-bar" dir="rtl" lang="ar">
   <style>
     #ogw-ticker-bar {
@@ -129,19 +125,23 @@
   </a>
   <div class="ogw-tk-viewport">
     <div class="ogw-tk-track" id="ogw-tk-track">
-      <span class="ogw-tk-item">جاري تحميل أسعار النفط والغاز والخامات العربية...</span>
+      <span class="ogw-tk-item">جاري تحميل أسعار النفط والغاز...</span>
     </div>
   </div>
-  <a class="ogw-tk-more" id="ogw-tk-more-link" href="https://www.oilgaswiki.com/p/blog-page.html">كل الخامات العربية ←</a>
+  <a class="ogw-tk-more" id="ogw-tk-more-link" href="https://www.oilgaswiki.com/p/blog-page.html">عرض الكل</a>
 </div>
 
 <script>
 (function () {
   "use strict";
-  // Optional Cloudflare Worker URL (leave empty to use GitHub auto-updated JSON)
   var WORKER_URL = "https://oilgaswiki-prices.abaas19991224.workers.dev/prices.json";
   var GITHUB_JSON_URL = "https://raw.githubusercontent.com/pesoiq/oilgaswiki-prices/main/data/prices.json";
   var PRICES_PAGE_URL = "https://www.oilgaswiki.com/p/blog-page.html";
+
+  var SYM_UP = "\u25B2";
+  var SYM_DOWN = "\u25BC";
+  var SYM_FLAT = "\u2022";
+  var SYM_DASH = "\u2014";
 
   var homeLink = document.getElementById("ogw-tk-home-link");
   var moreLink = document.getElementById("ogw-tk-more-link");
@@ -149,13 +149,13 @@
   if (moreLink) moreLink.href = PRICES_PAGE_URL;
 
   function fmt(v, d) {
-    return isNaN(Number(v)) ? "—" : Number(v).toFixed(d == null ? 2 : d);
+    return isNaN(Number(v)) ? SYM_DASH : Number(v).toFixed(d == null ? 2 : d);
   }
   function renderItem(label, price, dec, chg, pct) {
     var c = Number(chg);
     var hasChg = chg !== null && chg !== undefined && !isNaN(c);
     var cls = !hasChg ? "flat" : (c > 0.0001 ? "up" : (c < -0.0001 ? "down" : "flat"));
-    var arrow = !hasChg ? "" : (c > 0.0001 ? "▲" : (c < -0.0001 ? "▼" : "•"));
+    var arrow = !hasChg ? "" : (c > 0.0001 ? SYM_UP : (c < -0.0001 ? SYM_DOWN : SYM_FLAT));
     var sign = c > 0.0001 ? "+" : "";
     var chgHtml = hasChg
       ? '<span class="ogw-tk-chg ' + cls + '">' + arrow + " " + sign + fmt(pct || 0, 2) + "%</span>"
@@ -193,18 +193,17 @@
       if (bMap.brent) htmlParts.push(renderItem("برنت", bMap.brent.price, 2, bMap.brent.change, bMap.brent.change_pct));
       if (bMap.wti) htmlParts.push(renderItem("غرب تكساس", bMap.wti.price, 2, bMap.wti.change, bMap.wti.change_pct));
       if (bMap.natgas) htmlParts.push(renderItem("الغاز الطبيعي", bMap.natgas.price, 3, bMap.natgas.change, bMap.natgas.change_pct));
-      if (bMap.oman) htmlParts.push(renderItem("🇴🇲 عُمان", bMap.oman.price, 2, bMap.oman.change, bMap.oman.change_pct));
-      if (aMap.uae_murban) htmlParts.push(renderItem("🇦🇪 مربان", aMap.uae_murban.price, 2, aMap.uae_murban.change, aMap.uae_murban.change_pct));
-      if (aMap.iraq_basrah_medium) htmlParts.push(renderItem("🇮🇶 البصرة المتوسط", aMap.iraq_basrah_medium.price, 2, aMap.iraq_basrah_medium.change, aMap.iraq_basrah_medium.change_pct));
-      if (aMap.saudi_arab_light) htmlParts.push(renderItem("🇸🇦 العربي الخفيف", aMap.saudi_arab_light.price, 2, aMap.saudi_arab_light.change, aMap.saudi_arab_light.change_pct));
-      if (aMap.kuwait_export) htmlParts.push(renderItem("🇰🇼 الكويتي", aMap.kuwait_export.price, 2, aMap.kuwait_export.change, aMap.kuwait_export.change_pct));
-      if (aMap.qatar_land) htmlParts.push(renderItem("🇶🇦 قطر البري", aMap.qatar_land.price, 2, aMap.qatar_land.change, aMap.qatar_land.change_pct));
-      if (aMap.bahrain_banoco) htmlParts.push(renderItem("🇧🇭 البحرين", aMap.bahrain_banoco.price, 2, aMap.bahrain_banoco.change, aMap.bahrain_banoco.change_pct));
-      if (aMap.opec_basket) htmlParts.push(renderItem("🛢️ سلة أوبك", aMap.opec_basket.price, 2, aMap.opec_basket.change, aMap.opec_basket.change_pct));
+      if (bMap.oman) htmlParts.push(renderItem("عمان", bMap.oman.price, 2, bMap.oman.change, bMap.oman.change_pct));
+      if (aMap.uae_murban) htmlParts.push(renderItem("مربان", aMap.uae_murban.price, 2, aMap.uae_murban.change, aMap.uae_murban.change_pct));
+      if (aMap.iraq_basrah_medium) htmlParts.push(renderItem("البصرة المتوسط", aMap.iraq_basrah_medium.price, 2, aMap.iraq_basrah_medium.change, aMap.iraq_basrah_medium.change_pct));
+      if (aMap.saudi_arab_light) htmlParts.push(renderItem("العربي الخفيف", aMap.saudi_arab_light.price, 2, aMap.saudi_arab_light.change, aMap.saudi_arab_light.change_pct));
+      if (aMap.kuwait_export) htmlParts.push(renderItem("الكويتي", aMap.kuwait_export.price, 2, aMap.kuwait_export.change, aMap.kuwait_export.change_pct));
+      if (aMap.qatar_land) htmlParts.push(renderItem("قطر البري", aMap.qatar_land.price, 2, aMap.qatar_land.change, aMap.qatar_land.change_pct));
+      if (aMap.bahrain_banoco) htmlParts.push(renderItem("البحرين", aMap.bahrain_banoco.price, 2, aMap.bahrain_banoco.change, aMap.bahrain_banoco.change_pct));
+      if (aMap.opec_basket) htmlParts.push(renderItem("سلة أوبك", aMap.opec_basket.price, 2, aMap.opec_basket.change, aMap.opec_basket.change_pct));
 
       var track = document.getElementById("ogw-tk-track");
       if (track && htmlParts.length) {
-        // Two identical flex groups for pixel-perfect seamless RTL loop
         var group = '<span class="ogw-tk-group">' + htmlParts.join("") + '</span>';
         track.innerHTML = group + group;
       }

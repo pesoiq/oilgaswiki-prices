@@ -1,8 +1,3 @@
-<!--
-  OilGasWiki — Live Oil, Gas & Arab Crude Prices Page
-  Managed via: https://github.com/pesoiq/oilgaswiki-prices
-  Optional upgrade: set WORKER_URL below after deploying cloudflare-worker/worker.js
--->
 <div id="ogw-oil-app" dir="rtl" lang="ar">
   <style>
     #ogw-oil-app {
@@ -53,7 +48,6 @@
       --ogw-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
     }
 
-    /* Header Banner */
     #ogw-oil-app .ogw-hero {
       background: linear-gradient(135deg, #4a145c 0%, #720678 52%, #9c27b0 100%);
       color: #ffffff;
@@ -69,9 +63,13 @@
     }
     #ogw-oil-app .ogw-hero-title {
       margin: 0 0 6px;
+      padding: 0;
+      background: transparent;
+      border: 0;
       font-size: 21px;
       font-weight: 700;
-      color: #ffffff !important;
+      line-height: 1.4;
+      color: #ffffff;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -85,7 +83,7 @@
       font-weight: 700;
       padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.28);
       color: #ffffff;
     }
@@ -105,7 +103,7 @@
     #ogw-oil-app .ogw-hero-sub {
       margin: 0;
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.88);
+      color: rgba(255, 255, 255, 0.90);
     }
     #ogw-oil-app .ogw-hero-actions {
       display: flex;
@@ -122,6 +120,9 @@
     }
     #ogw-oil-app .ogw-btn-refresh {
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       border: 1px solid rgba(255, 255, 255, 0.45);
       background: rgba(255, 255, 255, 0.16);
       color: #ffffff;
@@ -129,17 +130,22 @@
       padding: 7px 14px;
       font-size: 13px;
       font-weight: 700;
-      transition: background 0.2s ease, transform 0.15s ease;
+      transition: background 0.2s ease;
     }
     #ogw-oil-app .ogw-btn-refresh:hover {
       background: rgba(255, 255, 255, 0.28);
     }
     #ogw-oil-app .ogw-btn-refresh:disabled {
-      opacity: 0.6;
+      opacity: 0.65;
       cursor: wait;
     }
+    #ogw-oil-app .ogw-refresh-icon {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
 
-    /* Section Headings */
     #ogw-oil-app .ogw-sec-head {
       display: flex;
       flex-wrap: wrap;
@@ -150,9 +156,13 @@
     }
     #ogw-oil-app .ogw-sec-title {
       margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
       font-size: 17px;
       font-weight: 700;
-      color: var(--ogw-text) !important;
+      line-height: 1.5;
+      color: var(--ogw-text);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -164,9 +174,9 @@
       height: 19px;
       border-radius: 4px;
       background: var(--ogw-primary);
+      flex-shrink: 0;
     }
 
-    /* Benchmark Cards Grid */
     #ogw-oil-app .ogw-cards {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
@@ -266,7 +276,6 @@
       gap: 6px;
     }
 
-    /* Spreads Strip */
     #ogw-oil-app .ogw-spreads {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -296,7 +305,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Chart Panel */
     #ogw-oil-app .ogw-chart-panel {
       background: var(--ogw-bg);
       border: 1px solid var(--ogw-border);
@@ -311,7 +319,6 @@
       min-height: 360px;
     }
 
-    /* Filters & Unit Toggle */
     #ogw-oil-app .ogw-controls {
       display: flex;
       flex-wrap: wrap;
@@ -369,7 +376,6 @@
       color: #ffffff;
     }
 
-    /* Arab Crudes Table */
     #ogw-oil-app .ogw-table-wrap {
       background: var(--ogw-bg);
       border: 1px solid var(--ogw-border);
@@ -379,19 +385,21 @@
       -webkit-overflow-scrolling: touch;
     }
     #ogw-oil-app table.ogw-table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 720px;
+      width: 100% !important;
+      min-width: 720px !important;
+      border-collapse: collapse !important;
+      border: 0 !important;
+      border-radius: 0 !important;
       margin: 0 !important;
     }
     #ogw-oil-app table.ogw-table thead th {
-      background: var(--ogw-surface);
-      color: var(--ogw-muted);
-      font-size: 12px;
-      font-weight: 700;
-      text-align: right;
-      padding: 12px 13px;
-      border-bottom: 1px solid var(--ogw-border);
+      background: var(--ogw-surface) !important;
+      color: var(--ogw-muted) !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      text-align: right !important;
+      padding: 12px 13px !important;
+      border-bottom: 1px solid var(--ogw-border) !important;
       white-space: nowrap;
     }
     #ogw-oil-app table.ogw-table tbody tr.ogw-row {
@@ -403,10 +411,12 @@
       background: var(--ogw-surface);
     }
     #ogw-oil-app table.ogw-table td {
-      padding: 12px 13px;
+      padding: 12px 13px !important;
       vertical-align: middle;
       font-size: 13.5px;
       color: var(--ogw-text);
+      background: transparent !important;
+      border-bottom: 1px solid var(--ogw-border) !important;
     }
     #ogw-oil-app .ogw-crude-cell {
       display: flex;
@@ -414,7 +424,7 @@
       gap: 10px;
     }
     #ogw-oil-app .ogw-flag {
-      font-size: 22px;
+      font-size: 21px;
       line-height: 1;
       flex-shrink: 0;
     }
@@ -457,17 +467,18 @@
     #ogw-oil-app .ogw-badge.official_exchange { color: var(--ogw-blue); background: var(--ogw-blue-bg); }
     #ogw-oil-app .ogw-badge.osp_estimated { color: var(--ogw-primary); background: var(--ogw-primary-soft); }
     #ogw-oil-app .ogw-badge.official_daily_ref { color: var(--ogw-amber); background: var(--ogw-amber-bg); }
-    #ogw-oil-app tr.ogw-detail-row {
-      background: var(--ogw-surface);
-      border-bottom: 1px solid var(--ogw-border);
-    }
     #ogw-oil-app tr.ogw-detail-row td {
-      padding: 10px 16px;
+      background: var(--ogw-surface) !important;
+      padding: 10px 16px !important;
       font-size: 12.5px;
       color: var(--ogw-muted);
     }
+    #ogw-oil-app .ogw-table-caption {
+      font-size: 12px;
+      color: var(--ogw-muted);
+      margin: 8px 4px 0;
+    }
 
-    /* Methodology & Notice */
     #ogw-oil-app .ogw-method-card {
       margin-top: 18px;
       background: var(--ogw-surface);
@@ -478,14 +489,17 @@
       font-size: 13px;
       color: var(--ogw-muted);
     }
-    #ogw-oil-app .ogw-method-card h3 {
+    #ogw-oil-app .ogw-method-title {
       margin: 0 0 8px;
+      padding: 0;
+      border: 0;
       font-size: 15px;
-      color: var(--ogw-text) !important;
+      font-weight: 700;
+      color: var(--ogw-text);
     }
     #ogw-oil-app .ogw-method-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -498,7 +512,6 @@
     }
     #ogw-oil-app .ogw-method-item b { color: var(--ogw-text); }
 
-    /* Loading & Error States */
     #ogw-oil-app .ogw-skeleton {
       background: linear-gradient(90deg, var(--ogw-surface) 25%, var(--ogw-border) 50%, var(--ogw-surface) 75%);
       background-size: 200% 100%;
@@ -528,26 +541,30 @@
     }
   </style>
 
-  <!-- Hero Banner -->
   <div class="ogw-hero">
     <div>
-      <h2 class="ogw-hero-title">
-        <span>أسعار النفط والغاز والخامات العربية اليوم</span>
+      <div class="ogw-hero-title">
+        <span>أسعار النفط والغاز اليوم</span>
         <span class="ogw-live-pill"><span class="ogw-live-dot"></span>تحديث تلقائي</span>
-      </h2>
-      <p class="ogw-hero-sub">متابعة خام برنت، غرب تكساس، الغاز الطبيعي، خام عُمان، وأسعار خامات العراق والسعودية والإمارات وقطر والكويت والبحرين</p>
+      </div>
+      <p class="ogw-hero-sub">خام برنت، غرب تكساس، الغاز الطبيعي، وخامات النفط العربية</p>
     </div>
     <div class="ogw-hero-actions">
-      <span class="ogw-meta-chip" id="ogw-updated-label">جاري تحميل أحدث الأسعار...</span>
-      <button type="button" class="ogw-btn-refresh" id="ogw-refresh-btn">↻ تحديث الآن</button>
+      <span class="ogw-meta-chip" id="ogw-updated-label">جاري تحميل الأسعار...</span>
+      <button type="button" class="ogw-btn-refresh" id="ogw-refresh-btn">
+        <svg class="ogw-refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span id="ogw-refresh-text">تحديث</span>
+      </button>
     </div>
   </div>
 
   <div class="ogw-alert" id="ogw-error-box"></div>
 
-  <!-- Section 1: Global & Regional Live Benchmarks -->
   <div class="ogw-sec-head">
-    <h3 class="ogw-sec-title">المؤشرات العالمية والإقليمية الرئيسية</h3>
+    <div class="ogw-sec-title">الأسعار العالمية والخليجية</div>
   </div>
   <div class="ogw-cards" id="ogw-benchmarks-grid">
     <div class="ogw-skeleton"></div>
@@ -557,17 +574,15 @@
   </div>
   <div class="ogw-spreads" id="ogw-spreads-bar"></div>
 
-  <!-- Section 2: Interactive TradingView Chart -->
   <div class="ogw-sec-head">
-    <h3 class="ogw-sec-title">المخطط التفاعلي الحيّ (برنت · غرب تكساس · الغاز الطبيعي)</h3>
+    <div class="ogw-sec-title">حركة الأسعار</div>
   </div>
   <div class="ogw-chart-panel">
     <div class="ogw-tv-box" id="ogw-tv-container"></div>
   </div>
 
-  <!-- Section 3: Arab Crudes & OPEC Table -->
   <div class="ogw-sec-head">
-    <h3 class="ogw-sec-title">أسعار الخامات النفطية العربية وسلة أوبك (مع مواصفات API والكبريت)</h3>
+    <div class="ogw-sec-title">أسعار الخامات العربية وسلة أوبك</div>
   </div>
   <div class="ogw-controls">
     <div class="ogw-filters" id="ogw-country-filters"></div>
@@ -582,7 +597,7 @@
         <tr>
           <th>الدولة والخام النفطي</th>
           <th>السعر</th>
-          <th>التغيّر اليومي</th>
+          <th>التغير اليومي</th>
           <th>الفارق الرسمي (OSP)</th>
           <th>المواصفات (API / الكبريت)</th>
           <th>نوع التسعير</th>
@@ -593,32 +608,29 @@
       </tbody>
     </table>
   </div>
-  <p style="font-size:12px;color:var(--ogw-muted);margin:8px 4px 0;">
-    💡 <b>تلميح:</b> انقر على أي صف في الجدول لعرض تفاصيل التسعير والجهة المُصدِّرة، أو بدّل الوحدة إلى «دولار / طن متري» لحساب التحويل الهندسي التلقائي وفق كثافة API° لكل خام.
-  </p>
+  <p class="ogw-table-caption">انقر على أي صف في الجدول لعرض تفاصيل التسعير والجهة المصدرة.</p>
 
-  <!-- Section 4: Methodology & Engineering Guide -->
   <div class="ogw-method-card">
-    <h3>منهجية التسعير والشفافية في OilGasWiki</h3>
-    <p id="ogw-methodology-text" style="margin:0 0 8px;">
-      تُحدّث أسعار خام برنت (ICE) وخام غرب تكساس (NYMEX) والغاز الطبيعي (Henry Hub) آلياً من بيانات العقود الآجلة العالمية، بينما يُجلب سعر خام عُمان مباشرةً من بورصة الخليج للسلع (GME). وتُحسب الأسعار التقديرية للخامات العربية (العراق، السعودية، الإمارات، قطر، الكويت، البحرين) وفق المعادلة السوقية الرسمية: <b>سعر خام القياس (عُمان/دبي) ± الفارق الشهري الرسمي (OSP)</b>.
+    <div class="ogw-method-title">ملاحظات حول التسعير والمواصفات</div>
+    <p style="margin:0 0 8px;">
+      تُحدّث أسعار خام برنت وغرب تكساس والغاز الطبيعي آلياً من بيانات العقود الآجلة العالمية، ويُجلب سعر خام عمان مباشرة من بورصة الخليج للسلع (GME). أما أسعار الخامات العربية الأخرى فتُحسب وفق المعادلة الرسمية: <b>سعر خام القياس (عمان/دبي) مضافاً إليه أو مطروحاً منه الفارق الشهري الرسمي (OSP)</b> المعلن من شركات النفط الوطنية.
     </p>
     <div class="ogw-method-grid">
       <div class="ogw-method-item">
-        <b>تصنيف الكثافة (°API):</b><br />
-        خفيف (&gt; 31.1°) · متوسط (22.3°–31.1°) · ثقيل (&lt; 22.3°)
+        <b>الكثافة (درجة API):</b><br />
+        خفيف (&gt; 31.1) | متوسط (22.3 - 31.1) | ثقيل (&lt; 22.3)
       </div>
       <div class="ogw-method-item">
-        <b>تصنيف الكبريت (%S):</b><br />
-        حلو (Sweet &lt; 0.5%) · حامض (Sour &gt; 0.5%)
+        <b>نسبة الكبريت (%S):</b><br />
+        حلو (Sweet &lt; 0.5%) | حامض (Sour &gt; 0.5%)
       </div>
       <div class="ogw-method-item">
-        <b>معادلة التحويل للطن المتري:</b><br />
-        SG = 141.5 / (API + 131.5) · براميل/طن = 6.2898 / SG
+        <b>التحويل للطن المتري:</b><br />
+        SG = 141.5 / (API + 131.5) | براميل/طن = 6.2898 / SG
       </div>
     </div>
     <p style="margin:10px 0 0;font-size:11.5px;">
-      تنويه: جميع الأسعار والفروقات المعروضة لأغراض تعليمية ومعلوماتية هندسية واقتصادية ولا تُعد توصية استثمارية أو تداولية.
+      الأسعار المعروضة لأغراض إعلامية ومعلوماتية فقط.
     </p>
   </div>
 </div>
@@ -627,10 +639,16 @@
 (function () {
   "use strict";
 
-  // OPTIONAL: Paste your Cloudflare Worker URL here for 5-minute edge-cached live updates
-  // Example: "https://oilgaswiki-prices.yourname.workers.dev/prices.json"
   var WORKER_URL = "https://oilgaswiki-prices.abaas19991224.workers.dev/prices.json";
   var GITHUB_JSON_URL = "https://raw.githubusercontent.com/pesoiq/oilgaswiki-prices/main/data/prices.json";
+
+  var SYM_UP = "\u25B2";
+  var SYM_DOWN = "\u25BC";
+  var SYM_FLAT = "\u25CF";
+  var SYM_DASH = "\u2014";
+  var SYM_DEG = "\u00B0";
+  var SYM_DOT = " | ";
+  var SYM_APPROX = "\u2248 ";
 
   var state = {
     data: null,
@@ -649,7 +667,7 @@
   }
 
   function fmtNum(val, dec) {
-    if (val === null || val === undefined || isNaN(Number(val))) return "—";
+    if (val === null || val === undefined || isNaN(Number(val))) return SYM_DASH;
     return Number(val).toFixed(dec == null ? 2 : dec);
   }
 
@@ -660,7 +678,7 @@
     var c = Number(change);
     var p = Number(pct || 0);
     var cls = c > 0.0001 ? "up" : (c < -0.0001 ? "down" : "flat");
-    var arrow = c > 0.0001 ? "▲" : (c < -0.0001 ? "▼" : "●");
+    var arrow = c > 0.0001 ? SYM_UP : (c < -0.0001 ? SYM_DOWN : SYM_FLAT);
     var sign = c > 0.0001 ? "+" : "";
     return (
       '<span class="ogw-chg ' + cls + '">' +
@@ -701,7 +719,7 @@
   }
 
   function formatLocalTime(isoStr) {
-    if (!isoStr) return "—";
+    if (!isoStr) return SYM_DASH;
     try {
       var d = new Date(isoStr);
       if (isNaN(d.getTime())) return isoStr;
@@ -746,13 +764,12 @@
           '<div class="ogw-spark-wrap">' + buildSparklineSvg(b.sparkline, trendCls) + '</div>' +
           '<div class="ogw-card-foot">' +
             '<span>' + dateHint + '</span>' +
-            '<span dir="ltr">Prev: $' + fmtNum(b.prev_close, b.decimals) + '</span>' +
+            '<span>الإغلاق السابق: <span dir="ltr">$' + fmtNum(b.prev_close, b.decimals) + '</span></span>' +
           '</div>' +
         '</div>'
       );
     }).join("");
 
-    // Render key engineering spreads
     var byId = {};
     benchmarks.forEach(function (b) { byId[b.id] = b; });
     var basrahMed = (data.arab_crudes || []).find(function (x) { return x.id === "iraq_basrah_medium"; });
@@ -760,18 +777,18 @@
     var spreads = [];
     if (byId.brent && byId.wti) {
       var s1 = byId.brent.price - byId.wti.price;
-      spreads.push({ label: "فارق برنت – غرب تكساس (Brent-WTI)", val: (s1 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s1), 2) });
+      spreads.push({ label: "فارق برنت - غرب تكساس", val: (s1 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s1), 2) });
     }
     if (byId.brent && byId.oman) {
       var s2 = byId.brent.price - byId.oman.price;
-      spreads.push({ label: "فارق برنت – خام عُمان", val: (s2 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s2), 2) });
+      spreads.push({ label: "فارق برنت - خام عمان", val: (s2 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s2), 2) });
     }
     if (byId.brent && basrahMed) {
       var s3 = byId.brent.price - basrahMed.price;
-      spreads.push({ label: "فارق برنت – البصرة المتوسط", val: (s3 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s3), 2) });
+      spreads.push({ label: "فارق برنت - البصرة المتوسط", val: (s3 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s3), 2) });
     } else if (byId.brent && arabLight) {
       var s4 = byId.brent.price - arabLight.price;
-      spreads.push({ label: "فارق برنت – العربي الخفيف", val: (s4 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s4), 2) });
+      spreads.push({ label: "فارق برنت - العربي الخفيف", val: (s4 >= 0 ? "+$" : "-$") + fmtNum(Math.abs(s4), 2) });
     }
     document.getElementById("ogw-spreads-bar").innerHTML = spreads.map(function (sp) {
       return (
@@ -790,7 +807,8 @@
     list.forEach(function (c) {
       if (!seen[c.country_code]) {
         seen[c.country_code] = true;
-        countries.push({ code: c.country_code, label: c.flag + " " + c.country_ar });
+        var prefix = c.country_code === "OPEC" ? "" : (c.flag + " ");
+        countries.push({ code: c.country_code, label: prefix + c.country_ar });
       }
     });
     var container = document.getElementById("ogw-country-filters");
@@ -824,20 +842,23 @@
       var isMt = state.unitMode === "mt";
       var priceVal = isMt ? c.price_per_mt : c.price;
       var subUnit = isMt
-        ? ("≈ " + fmtNum(c.bbl_per_mt, 2) + " برميل/طن")
+        ? (SYM_APPROX + fmtNum(c.bbl_per_mt, 2) + " برميل/طن")
         : "دولار / برميل";
-      var ospText = c.osp_basis_ar || "—";
+      var ospText = c.osp_basis_ar || SYM_DASH;
       var effMonth = c.effective_month_ar ? ('<span class="ogw-td-sub">' + esc(c.effective_month_ar) + "</span>") : "";
       var badgeCls = esc(c.pricing_type || "osp_estimated");
+      var flagHtml = c.country_code === "OPEC"
+        ? '<span class="ogw-badge official_daily_ref">OPEC</span>'
+        : '<span class="ogw-flag">' + esc(c.flag) + '</span>';
 
       rowsHtml.push(
         '<tr class="ogw-row" data-id="' + esc(c.id) + '">' +
           '<td>' +
             '<div class="ogw-crude-cell">' +
-              '<span class="ogw-flag">' + esc(c.flag) + '</span>' +
+              flagHtml +
               '<div>' +
-                '<div class="ogw-crude-ar">' + esc(c.country_ar) + " — " + esc(c.name_ar) + '</div>' +
-                '<div class="ogw-crude-sub">' + esc(c.name_en) + " · " + esc(c.producer_ar) + '</div>' +
+                '<div class="ogw-crude-ar">' + esc(c.country_ar) + " - " + esc(c.name_ar) + '</div>' +
+                '<div class="ogw-crude-sub">' + esc(c.name_en) + SYM_DOT + esc(c.producer_ar) + '</div>' +
               '</div>' +
             '</div>' +
           '</td>' +
@@ -845,7 +866,7 @@
           '<td>' + formatChangeBadge(c.change, c.change_pct, 2) + '</td>' +
           '<td>' + esc(ospText) + effMonth + '</td>' +
           '<td>' +
-            '<div class="ogw-spec-line"><b>API:</b> ' + fmtNum(c.api_gravity, 1) + '° · <b>S:</b> ' + fmtNum(c.sulfur_pct, 2) + '%</div>' +
+            '<div class="ogw-spec-line"><b>API:</b> ' + fmtNum(c.api_gravity, 1) + SYM_DEG + SYM_DOT + '<b>S:</b> ' + fmtNum(c.sulfur_pct, 2) + '%</div>' +
             '<span class="ogw-td-sub">' + esc(c.grade_type_ar) + '</span>' +
           '</td>' +
           '<td><span class="ogw-badge ' + badgeCls + '">' + esc(c.pricing_label_ar) + '</span></td>' +
@@ -855,8 +876,8 @@
       if (state.expandedRowId === c.id) {
         rowsHtml.push(
           '<tr class="ogw-detail-row"><td colspan="6">' +
-            '<b>تفاصيل الخام (' + esc(c.name_ar) + '):</b> ' + esc(c.note_ar || "—") +
-            (c.benchmark_date ? (' — <span style="white-space:nowrap;">تاريخ خام القياس: ' + esc(c.benchmark_date) + '</span>') : "") +
+            '<b>تفاصيل الخام (' + esc(c.name_ar) + '):</b> ' + esc(c.note_ar || SYM_DASH) +
+            (c.benchmark_date ? (' - <span style="white-space:nowrap;">تاريخ خام القياس: ' + esc(c.benchmark_date) + '</span>') : "") +
           '</td></tr>'
         );
       }
@@ -948,7 +969,7 @@
     var idx = 0;
     function next() {
       if (idx >= endpoints.length) {
-        return Promise.reject(new Error("تعذر الاتصال بمصدر بيانات الأسعار حالياً."));
+        return Promise.reject(new Error("تعذر الاتصال بمصدر بيانات الأسعار."));
       }
       var url = endpoints[idx++];
       return fetch(url, { cache: "no-store" })
@@ -965,11 +986,11 @@
 
   function loadPrices(forceRefresh) {
     var btn = document.getElementById("ogw-refresh-btn");
+    var btnText = document.getElementById("ogw-refresh-text");
     var errBox = document.getElementById("ogw-error-box");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "جاري التحديث...";
-    }
+    if (btn) btn.disabled = true;
+    if (btnText) btnText.textContent = "جاري التحديث...";
+
     fetchWithFallback(forceRefresh)
       .then(function (data) {
         state.data = data;
@@ -978,29 +999,22 @@
         if (updatedEl) {
           updatedEl.textContent = "آخر تحديث: " + formatLocalTime(data.updated_at_utc);
         }
-        if (data.methodology_ar) {
-          var mEl = document.getElementById("ogw-methodology-text");
-          if (mEl) mEl.textContent = data.methodology_ar;
-        }
         renderBenchmarks(data);
         renderFilters(data);
         renderArabTable(data);
       })
       .catch(function (err) {
         if (errBox) {
-          errBox.textContent = "⚠️ " + (err && err.message ? err.message : "حدث خطأ أثناء جلب الأسعار، يرجى المحاولة بعد لحظات.");
+          errBox.textContent = (err && err.message) ? err.message : "حدث خطأ أثناء جلب الأسعار. يرجى المحاولة بعد لحظات.";
           errBox.style.display = "block";
         }
       })
       .finally(function () {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "↻ تحديث الآن";
-        }
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = "تحديث";
       });
   }
 
-  // Wire unit toggle
   document.querySelectorAll("#ogw-oil-app .ogw-unit-btn").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.querySelectorAll("#ogw-oil-app .ogw-unit-btn").forEach(function (b) {
@@ -1012,7 +1026,6 @@
     });
   });
 
-  // Wire refresh button
   var refreshBtn = document.getElementById("ogw-refresh-btn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", function () {
@@ -1020,7 +1033,6 @@
     });
   }
 
-  // Initial load + TradingView mount + Dark Mode observer
   loadPrices(false);
   mountTradingView();
 
@@ -1032,7 +1044,6 @@
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
   } catch (_) {}
 
-  // Auto refresh every 5 minutes when tab is active
   setInterval(function () {
     if (document.visibilityState === "visible") {
       loadPrices(false);
