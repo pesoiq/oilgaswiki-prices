@@ -21,15 +21,19 @@
 
 ## هيكل الملفات
 - `osp_config.json` — فروقات الأسعار الرسمية الشهرية (`OSP`) والمواصفات الهندسية (`API°` و `%S`). **عدّله شهرياً من متصفح GitHub خلال ثوانٍ عند صدور نشرات أرامكو/سومو/أدنوك/قطر للطاقة/KPC.**
-- `scripts/fetch_prices.py` — سكربت Python بدون أي مكتبات خارجية يجلب الأسعار ويولّد `data/prices.json`.
-- `.github/workflows/update-prices.yml` — تحديث تلقائي كل 15 دقيقة عبر GitHub Actions.
-- `data/prices.json` — ملف JSON العام الجاهز للقراءة من بلوجر مباشرة.
-- `cloudflare-worker/worker.js` — (اختياري موصى به) كود Cloudflare Worker لتسريع التحديث كل **5 دقائق** على حافة Cloudflare Edge مجاناً حتى 100 ألف طلب يومياً.
-- `blogger/oil-prices-page.html` — كود الصفحة الكاملة في بلوجر.
+- `cloudflare-worker/worker.js` — **المحرك الحيّ الأساسي** لتحديث الأسعار تلقائياً كل **5 دقائق** على حافة Cloudflare Edge مجاناً حتى 100 ألف طلب يومياً (يعمل باستقلالية كاملة دون الحاجة إلى GitHub Actions).
+- `scripts/fetch_prices.py` — سكربت Python محلي (أو عبر GitHub Actions إذا كانت مفعّلة) لتوليد نسخة احتياطية محدثة في `data/prices.json`.
+- `scripts/publish_blogger_page.py` — سكربت نشر وتحديث صفحة بلوجر مباشرة عبر Blogger API (مع خيار `--worker-url`).
+- `data/prices.json` — ملف JSON احتياطي جاهز للقراءة الفورية من بلوجر.
+- `blogger/oil-prices-page.html` — كود الصفحة الكاملة المنشورة على OilGasWiki (`https://www.oilgaswiki.com/p/blog-page.html`).
 - `blogger/ticker-gadget.html` — كود الشريط العلوي المتحرك (إضافة أداة HTML/JavaScript في التنسيق).
 
-## تفعيل Cloudflare Worker (اختياري لتحديث كل 5 دقائق)
+## تفعيل التحديث الحيّ كل 5 دقائق عبر Cloudflare Worker (دقيقة واحدة)
 1. افتح لوحة [Cloudflare Dashboard](https://dash.cloudflare.com/) ← **Workers & Pages** ← **Create** ← **Create Worker**.
 2. سمّهِ `oilgaswiki-prices` والصق محتوى `cloudflare-worker/worker.js` ثم اضغط **Deploy**.
-3. انسخ رابط الـ Worker (مثلاً `https://oilgaswiki-prices.xxxx.workers.dev/prices.json`) وضعه في متغير `WORKER_URL` داخل الصفحة والشريط.
-4. *(اختياري مستقبلاً)* إذا أردت ربط مفتاح `OilPriceAPI` المجاني، أضف متغير بيئة سري باسم `OILPRICE_API_KEY` في GitHub Secrets أو Cloudflare Worker Secrets.
+3. انسخ رابط الـ Worker (مثلاً `https://oilgaswiki-prices.xxxx.workers.dev/prices.json`).
+4. لتحديث صفحة بلوجر والشريط تلقائياً برابط الـ Worker، نفّذ الأمر:
+   ```bash
+   python3 scripts/publish_blogger_page.py --worker-url "https://oilgaswiki-prices.xxxx.workers.dev/prices.json"
+   ```
+5. *(اختياري مستقبلاً)* إذا أردت ربط مفتاح `OilPriceAPI` المجاني، أضف متغير بيئة سري باسم `OILPRICE_API_KEY` في إعدادات Cloudflare Worker.

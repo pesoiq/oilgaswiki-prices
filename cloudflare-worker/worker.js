@@ -1,13 +1,14 @@
 /**
  * OilGasWiki Live Oil & Gas Prices — Cloudflare Worker (Free Tier: 100,000 req/day)
  *
- * Multi-provider edge-cached API (5 minutes / 300s TTL):
+ * Self-contained live edge-cached API (5 minutes / 300s TTL) — zero GitHub Actions required:
  *   - Primary live futures (ICE Brent @LCO.1, NYMEX WTI @CL.1, NYMEX Natural Gas @NG.1):
- *     CNBC Futures Quote API (single HTTP call, accurate ICE Brent, zero 429 rate-limits)
- *   - Official Gulf benchmark: Gulf Mercantile Exchange (gulfmerc.com) OQD Oman Marker Price
+ *     CNBC Futures Quote API (single HTTP call, accurate ICE Brent, zero rate-limit issues)
+ *   - Live 24h sparklines (best-effort, non-fatal): Yahoo Finance query2 chart API
+ *   - Official Gulf benchmark: Gulf Mercantile Exchange (gulfmerc.com) OQD Oman Marker Price + 30-day series
  *   - Arab Gulf crudes (Iraq, Saudi, UAE, Oman, Qatar, Kuwait, Bahrain + OPEC):
- *     Computed dynamically from GME Oman + GitHub osp_config.json
- *   - Automatic fallback to GitHub Actions data/prices.json if any upstream call fails
+ *     Computed dynamically from live GME Oman + GitHub osp_config.json
+ *   - Emergency fallback to GitHub raw data/prices.json if upstream APIs ever fail
  *
  * Deployment (30 seconds in Cloudflare Dashboard):
  *   1. Workers & Pages -> Create -> Create Worker -> Name: oilgaswiki-prices
@@ -111,6 +112,33 @@ async function fetchCnbcBatch() {
     if (q?.symbol) map[q.symbol] = q;
   }
   return map;
+}
+
+async function fetchYahooSpark(spec) {
+  try {
+    const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+      spec.yahoo_symbol
+    )}?interval=1h&range=5d`;
+    const resp = await fetch(url, { headers: { "User-Agent": UA } });
+    if (!resp.ok) return null;
+    const raw = await resp.json();
+    const item = raw?.chart?.result?.[0];
+    if (!item) return null;
+    const closes = (item?.indicators?.quote?.[0]?.close || [])
+      .map(Number)
+      .filter((v) => Number.isFinite(v) && v >= spec.min && v <= spec.max)
+      .map((v) => roundTo(v, spec.decimals));
+    const meta = item.meta || {};
+    const price = parseNum(meta.regularMarketPrice);
+    const prev = parseNum(meta.previousClose ?? meta.chartPreviousClose);
+    return {
+      price: price !== null && price >= spec.min && price <= spec.max ? roundTo(price, spec.decimals) : null,
+      prev_close: prev !== null ? roundTo(prev, spec.decimals) : null,
+      sparkline: closes.slice(-24),
+    };
+  } catch (_) {
+    return null;
+  }
 }
 
 async function fetchGmeOman() {
@@ -274,31 +302,17 @@ export default {
     }
 
     try {
-      const [configRes, ghBackupRes, cnbcRes, omanRes] = await Promise.allSettled([
+      const [configRes, cnbcRes, omanRes, ...yahooSparks] = await Promise.allSettled([
         fetch(`${GITHUB_RAW_BASE}/osp_config.json`, { headers: { "User-Agent": UA } }).then((r) => {
           if (!r.ok) throw new Error(`osp_config HTTP ${r.status}`);
           return r.json();
         }),
-        fetch(`${GITHUB_RAW_BASE}/data/prices.json`, { headers: { "User-Agent": UA } }).then((r) =>
-          r.ok ? r.json() : null
-        ),
         fetchCnbcBatch(),
         fetchGmeOman(),
+        ...GLOBAL_SPECS.map((s) => fetchYahooSpark(s)),
       ]);
 
-      const ghBackup = ghBackupRes.status === "fulfilled" ? ghBackupRes.value : null;
-      const ghBenchMap = {};
-      if (ghBackup?.benchmarks) {
-        for (const b of ghBackup.benchmarks) ghBenchMap[b.id] = b;
-      }
-
       if (configRes.status !== "fulfilled") {
-        if (ghBackup) {
-          return new Response(JSON.stringify(ghBackup), {
-            status: 200,
-            headers: corsHeaders({ "X-OGW-Source": "github-fallback" }),
-          });
-        }
         throw new Error("Could not load osp_config.json");
       }
 
@@ -308,50 +322,65 @@ export default {
       if (cnbcRes.status !== "fulfilled") warnings.push(`cnbc: ${cnbcRes.reason?.message}`);
 
       const benchmarks = [];
-      for (const spec of GLOBAL_SPECS) {
+      GLOBAL_SPECS.forEach((spec, idx) => {
         const q = cnbcMap[spec.cnbc_symbol];
-        const prevSpark = ghBenchMap[spec.id]?.sparkline || [];
-        const p = q ? parseNum(q.last) : null;
-        if (p !== null && p >= spec.min && p <= spec.max) {
-          const price = roundTo(p, spec.decimals);
-          const pc = parseNum(q.previous_day_closing, price);
-          const prevClose = roundTo(pc, spec.decimals);
-          const chg = parseNum(q.change);
-          const pct = parseNum(q.change_pct);
-          const change = chg !== null ? roundTo(chg, spec.decimals) : roundTo(price - prevClose, spec.decimals);
-          const changePct =
-            pct !== null ? roundTo(pct, 2) : prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
+        const yData = yahooSparks[idx]?.status === "fulfilled" ? yahooSparks[idx].value : null;
 
-          let spark = prevSpark.length ? [...prevSpark] : [prevClose, price];
-          if (Math.abs(spark[spark.length - 1] - price) > 1e-6) {
-            spark = [...spark.slice(-23), price];
+        let price = q ? parseNum(q.last) : null;
+        let prevClose = q ? parseNum(q.previous_day_closing) : null;
+        let change = q ? parseNum(q.change) : null;
+        let changePct = q ? parseNum(q.change_pct) : null;
+        let marketTime = q ? parseCnbcTime(q.last_time) : new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+        let source = "CNBC Futures (Cloudflare Edge)";
+
+        if (price === null || price < spec.min || price > spec.max) {
+          if (yData && yData.price !== null) {
+            price = yData.price;
+            prevClose = yData.prev_close ?? price;
+            change = roundTo(price - prevClose, spec.decimals);
+            changePct = prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
+            source = "Yahoo Finance (Cloudflare Edge)";
+          } else {
+            warnings.push(`${spec.id}: missing live quote`);
+            return;
           }
-
-          benchmarks.push({
-            id: spec.id,
-            symbol: spec.cnbc_symbol,
-            yahoo_symbol: spec.yahoo_symbol,
-            name_ar: spec.name_ar,
-            name_en: spec.name_en,
-            exchange: spec.exchange,
-            unit_ar: spec.unit_ar,
-            unit_en: spec.unit_en,
-            decimals: spec.decimals,
-            price,
-            prev_close: prevClose,
-            change,
-            change_pct: changePct,
-            market_time_utc: parseCnbcTime(q.last_time),
-            sparkline: spark,
-            pricing_type: "live_futures",
-            pricing_label_ar: "مباشر (عقود آجلة)",
-            source: "CNBC Futures (Cloudflare Edge)",
-            stale: false,
-          });
-        } else if (ghBenchMap[spec.id]) {
-          benchmarks.push({ ...ghBenchMap[spec.id], stale: true });
+        } else {
+          price = roundTo(price, spec.decimals);
+          prevClose = prevClose !== null ? roundTo(prevClose, spec.decimals) : price;
+          change = change !== null ? roundTo(change, spec.decimals) : roundTo(price - prevClose, spec.decimals);
+          changePct =
+            changePct !== null ? roundTo(changePct, 2) : prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
         }
-      }
+
+        let sparkline = [prevClose, price];
+        if (yData && yData.sparkline && yData.sparkline.length >= 4) {
+          const pts = yData.sparkline.slice(-23);
+          const offset = roundTo(price - pts[pts.length - 1], spec.decimals);
+          sparkline = [...pts.map((v) => roundTo(v + offset, spec.decimals)), price];
+        }
+
+        benchmarks.push({
+          id: spec.id,
+          symbol: spec.cnbc_symbol,
+          yahoo_symbol: spec.yahoo_symbol,
+          name_ar: spec.name_ar,
+          name_en: spec.name_en,
+          exchange: spec.exchange,
+          unit_ar: spec.unit_ar,
+          unit_en: spec.unit_en,
+          decimals: spec.decimals,
+          price,
+          prev_close: prevClose,
+          change,
+          change_pct: changePct,
+          market_time_utc: marketTime,
+          sparkline,
+          pricing_type: "live_futures",
+          pricing_label_ar: "مباشر (عقود آجلة)",
+          source,
+          stale: false,
+        });
+      });
 
       let oman = null;
       if (omanRes.status === "fulfilled") {
@@ -359,20 +388,10 @@ export default {
         benchmarks.push(oman);
       } else {
         warnings.push(`oman: ${omanRes.reason?.message}`);
-        if (ghBenchMap.oman) {
-          oman = { ...ghBenchMap.oman, stale: true };
-          benchmarks.push(oman);
-        }
       }
 
       if (!oman || benchmarks.length < 3) {
-        if (ghBackup) {
-          return new Response(JSON.stringify(ghBackup), {
-            status: 200,
-            headers: corsHeaders({ "X-OGW-Source": "github-fallback" }),
-          });
-        }
-        throw new Error(`Incomplete data: ${warnings.join("; ")}`);
+        throw new Error(`Incomplete live data: ${warnings.join("; ")}`);
       }
 
       if (env?.OILPRICE_API_KEY) {
