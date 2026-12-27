@@ -177,12 +177,44 @@
       flex-shrink: 0;
     }
 
+    #ogw-oil-app .ogw-mkt-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--ogw-border);
+      background: var(--ogw-surface);
+      color: var(--ogw-muted);
+    }
+    #ogw-oil-app .ogw-mkt-status.open {
+      color: var(--ogw-up);
+      background: var(--ogw-up-bg);
+      border-color: rgba(15, 157, 88, 0.25);
+    }
+    #ogw-oil-app .ogw-mkt-status.closed {
+      color: var(--ogw-amber);
+      background: var(--ogw-amber-bg);
+      border-color: rgba(245, 158, 11, 0.30);
+    }
+    #ogw-oil-app .ogw-mkt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
     #ogw-oil-app .ogw-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 14px;
     }
     #ogw-oil-app .ogw-card {
+      flex: 1 1 225px;
+      min-width: 215px;
       background: var(--ogw-bg);
       border: 1px solid var(--ogw-border);
       border-radius: var(--ogw-radius);
@@ -267,6 +299,7 @@
     }
     #ogw-oil-app .ogw-card-foot {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       font-size: 11px;
@@ -513,6 +546,8 @@
     #ogw-oil-app .ogw-method-item b { color: var(--ogw-text); }
 
     #ogw-oil-app .ogw-skeleton {
+      flex: 1 1 225px;
+      min-width: 215px;
       background: linear-gradient(90deg, var(--ogw-surface) 25%, var(--ogw-border) 50%, var(--ogw-surface) 75%);
       background-size: 200% 100%;
       animation: ogwShimmer 1.4s infinite;
@@ -571,11 +606,13 @@
     <div class="ogw-skeleton"></div>
     <div class="ogw-skeleton"></div>
     <div class="ogw-skeleton"></div>
+    <div class="ogw-skeleton"></div>
   </div>
   <div class="ogw-spreads" id="ogw-spreads-bar"></div>
 
   <div class="ogw-sec-head">
     <div class="ogw-sec-title">حركة الأسعار</div>
+    <span class="ogw-mkt-status" id="ogw-market-status"></span>
   </div>
   <div class="ogw-chart-panel">
     <div class="ogw-tv-box" id="ogw-tv-container"></div>
@@ -735,10 +772,97 @@
     }
   }
 
+  function shortExchangeLabel(b) {
+    if (b.id === "brent") return "ICE";
+    if (b.id === "oman") return "GME";
+    if (b.id === "basrah_medium") return "سومو";
+    return b.exchange || "";
+  }
+
+  function updateMarketStatus() {
+    var el = document.getElementById("ogw-market-status");
+    if (!el) return;
+    try {
+      var now = new Date();
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).formatToParts(now);
+      var map = {};
+      parts.forEach(function (p) { map[p.type] = p.value; });
+      var days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      var dow = days[map.weekday];
+      var hr = parseInt(map.hour, 10) % 24;
+      var mn = parseInt(map.minute, 10);
+      var minsNow = dow * 1440 + hr * 60 + mn;
+
+      // Energy futures (NYMEX/ICE): Sun 18:00 ET -> Fri 17:00 ET, daily break 17:00-18:00 ET Mon-Thu
+      var isClosed = false;
+      var minsUntilOpen = 0;
+
+      if (dow === 6) {
+        isClosed = true;
+        minsUntilOpen = (7 * 1440 + 18 * 60) - minsNow;
+      } else if (dow === 0 && hr < 18) {
+        isClosed = true;
+        minsUntilOpen = (18 * 60) - (hr * 60 + mn);
+      } else if (dow === 5 && hr >= 17) {
+        isClosed = true;
+        minsUntilOpen = (7 * 1440 + 18 * 60) - minsNow;
+      } else if (dow >= 1 && dow <= 4 && hr === 17) {
+        isClosed = true;
+        minsUntilOpen = 60 - mn;
+      }
+
+      if (!isClosed) {
+        el.className = "ogw-mkt-status open";
+        el.innerHTML = '<span class="ogw-mkt-dot"></span><span>السوق العالمي مفتوح الآن</span>';
+      } else {
+        var hLeft = Math.floor(minsUntilOpen / 60);
+        var mLeft = minsUntilOpen % 60;
+        var timeParts = [];
+        if (hLeft > 0) timeParts.push(hLeft + " ساعة");
+        if (mLeft > 0 || hLeft === 0) timeParts.push(mLeft + " دقيقة");
+        el.className = "ogw-mkt-status closed";
+        el.innerHTML = '<span class="ogw-mkt-dot"></span><span>السوق مغلق - سيفتح بعد ' + timeParts.join(" و ") + "</span>";
+      }
+    } catch (_) {
+      el.style.display = "none";
+    }
+  }
+
   function renderBenchmarks(data) {
     var grid = document.getElementById("ogw-benchmarks-grid");
-    var benchmarks = data.benchmarks || [];
+    var benchmarks = (data.benchmarks || []).slice();
     if (!benchmarks.length) return;
+
+    // Append Basrah Medium (Iraq) as the 5th main card using official GME Oman sparkline + SOMO OSP
+    var omanBench = benchmarks.find(function (x) { return x.id === "oman"; });
+    var basrahMed = (data.arab_crudes || []).find(function (x) { return x.id === "iraq_basrah_medium"; });
+    if (basrahMed) {
+      var diff = Number(basrahMed.osp_diff_usd || 0);
+      var bSpark = (omanBench && omanBench.sparkline && omanBench.sparkline.length >= 2)
+        ? omanBench.sparkline.map(function (v) { return Math.round((Number(v) + diff) * 100) / 100; })
+        : [Number(basrahMed.price) - Number(basrahMed.change || 0), Number(basrahMed.price)];
+      benchmarks.push({
+        id: "basrah_medium",
+        name_ar: "خام البصرة المتوسط",
+        name_en: "Basrah Medium (Iraq)",
+        exchange: "سومو",
+        unit_ar: "دولار / برميل",
+        decimals: 2,
+        price: basrahMed.price,
+        prev_close: Math.round((Number(basrahMed.price) - Number(basrahMed.change || 0)) * 100) / 100,
+        change: basrahMed.change,
+        change_pct: basrahMed.change_pct,
+        sparkline: bSpark,
+        pricing_label_ar: "تقديري وفق OSP (" + (basrahMed.effective_month_ar || "") + ")",
+        stale: omanBench ? omanBench.stale : false
+      });
+    }
 
     grid.innerHTML = benchmarks.map(function (b) {
       var c = Number(b.change || 0);
@@ -752,7 +876,7 @@
               '<div class="ogw-card-name">' + esc(b.name_ar) + '</div>' +
               '<span class="ogw-card-en">' + esc(b.name_en) + '</span>' +
             '</div>' +
-            '<span class="ogw-exch">' + esc(b.exchange) + '</span>' +
+            '<span class="ogw-exch">' + esc(shortExchangeLabel(b)) + '</span>' +
           '</div>' +
           '<div class="ogw-price-row">' +
             '<div>' +
@@ -772,7 +896,6 @@
 
     var byId = {};
     benchmarks.forEach(function (b) { byId[b.id] = b; });
-    var basrahMed = (data.arab_crudes || []).find(function (x) { return x.id === "iraq_basrah_medium"; });
     var arabLight = (data.arab_crudes || []).find(function (x) { return x.id === "saudi_arab_light"; });
     var spreads = [];
     if (byId.brent && byId.wti) {
@@ -937,7 +1060,7 @@
       showVolume: false,
       showMA: false,
       hideDateRanges: false,
-      hideMarketStatus: false,
+      hideMarketStatus: true,
       hideSymbolLogo: false,
       scalePosition: "right",
       scaleMode: "Normal",
@@ -1034,6 +1157,7 @@
   }
 
   loadPrices(false);
+  updateMarketStatus();
   mountTradingView();
 
   try {
@@ -1043,6 +1167,10 @@
     observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
   } catch (_) {}
+
+  setInterval(function () {
+    updateMarketStatus();
+  }, 60000);
 
   setInterval(function () {
     if (document.visibilityState === "visible") {
