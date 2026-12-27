@@ -14,10 +14,14 @@ from pathlib import Path
 
 import requests
 
-sys.path.insert(0, "/home/abbas/oilgaswiki_tools")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+API_DIR = ROOT_DIR.parent / "api"
+if API_DIR.is_dir():
+    sys.path.insert(0, str(API_DIR))
+else:
+    sys.path.insert(0, "/home/abbas/oilgaswiki_tools")
 import blogger_client as bc  # noqa: E402
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
 PAGE_HTML_PATH = ROOT_DIR / "blogger" / "oil-prices-page.html"
 TICKER_HTML_PATH = ROOT_DIR / "blogger" / "ticker-gadget.html"
 META_PATH = ROOT_DIR / "blogger" / "page_meta.json"
