@@ -1,0 +1,67 @@
+name: Update OilGasWiki Oil & Gas Prices
+
+on:
+  schedule:
+    # Run every 15 minutes
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'osp_config.json'
+      - 'scripts/fetch_prices.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oilgaswiki-prices-update
+  cancel-in-progress: true
+
+jobs:
+  update-prices:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch latest oil & gas prices
+        env:
+          OILPRICE_API_KEY: ${{ secrets.OILPRICE_API_KEY }}
+        run: python3 scripts/fetch_prices.py
+
+      - name: Commit & push only when price data changed
+        run: |
+          python3 - <<'EOF'
+          import json, subprocess, sys
+          try:
+              old_raw = subprocess.check_output(["git", "show", "HEAD:data/prices.json"], text=True)
+              old = json.loads(old_raw)
+          except Exception:
+              print("CHANGED=true (initial commit)")
+              sys.exit(0)
+          new = json.loads(open("data/prices.json", encoding="utf-8").read())
+          old_cmp = {k: v for k, v in old.items() if k != "updated_at_utc"}
+          new_cmp = {k: v for k, v in new.items() if k != "updated_at_utc"}
+          if old_cmp == new_cmp:
+              print("NO_DATA_CHANGE")
+              sys.exit(10)
+          print("DATA_CHANGED")
+          EOF
+          rc=$?
+          if [ "$rc" -eq 10 ]; then
+            echo "Prices unchanged (e.g. market weekend); skipping commit."
+            git checkout -- data/prices.json
+            exit 0
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+          git config user.name "OilGasWiki Price Bot"
+          git config user.email "oilgaswiki-bot@users.noreply.github.com"
+          git add data/prices.json
+          git commit -m "chore(prices): auto-update oil & gas prices [skip ci]"
+          git push

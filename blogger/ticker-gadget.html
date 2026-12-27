@@ -1,0 +1,217 @@
+<!--
+  OilGasWiki — Top Live Oil & Arab Crudes Ticker Bar Gadget
+  Paste into Blogger Dashboard -> التنسيق (Layout) -> إضافة أداة (Add a Gadget) -> HTML/JavaScript
+-->
+<div id="ogw-ticker-bar" dir="rtl" lang="ar">
+  <style>
+    #ogw-ticker-bar {
+      background: linear-gradient(90deg, #241529 0%, #3a1447 50%, #241529 100%);
+      color: #f6effa;
+      border-bottom: 2px solid #9c27b0;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      min-height: 40px;
+      position: relative;
+      z-index: 50;
+    }
+    #ogw-ticker-bar * {
+      box-sizing: border-box;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+    }
+    #ogw-ticker-bar .ogw-tk-badge {
+      background: #9c27b0;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 0 12px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    #ogw-ticker-bar .ogw-tk-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      display: inline-block;
+    }
+    #ogw-ticker-bar .ogw-tk-viewport {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 40px;
+      display: flex;
+      align-items: center;
+    }
+    #ogw-ticker-bar .ogw-tk-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      width: max-content;
+      flex-shrink: 0;
+      gap: 0;
+      padding: 0;
+      will-change: transform;
+      animation: ogwTickerScroll 45s linear infinite;
+    }
+    #ogw-ticker-bar .ogw-tk-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      padding-left: 18px;
+      flex-shrink: 0;
+    }
+    #ogw-ticker-bar:hover .ogw-tk-track {
+      animation-play-state: paused;
+    }
+    @keyframes ogwTickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(50%); }
+    }
+    #ogw-ticker-bar .ogw-tk-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #f6effa;
+      text-decoration: none;
+    }
+    #ogw-ticker-bar .ogw-tk-name { color: #d9c8e3; font-weight: 700; }
+    #ogw-ticker-bar .ogw-tk-val {
+      font-weight: 700;
+      color: #ffffff;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+    #ogw-ticker-bar .ogw-tk-chg {
+      font-size: 11.5px;
+      font-weight: 700;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+    #ogw-ticker-bar .ogw-tk-chg.up { color: #4ade80; }
+    #ogw-ticker-bar .ogw-tk-chg.down { color: #f87171; }
+    #ogw-ticker-bar .ogw-tk-chg.flat { color: #cbd5e1; }
+    #ogw-ticker-bar .ogw-tk-sep { color: rgba(255, 255, 255, 0.28); }
+    #ogw-ticker-bar .ogw-tk-more {
+      background: rgba(156, 39, 176, 0.35);
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff !important;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 12px;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    #ogw-ticker-bar .ogw-tk-more:hover { background: #9c27b0; }
+    @media (max-width: 600px) {
+      #ogw-ticker-bar .ogw-tk-more { display: none; }
+    }
+  </style>
+
+  <a class="ogw-tk-badge" id="ogw-tk-home-link" href="https://www.oilgaswiki.com/p/oil-prices.html">
+    <span class="ogw-tk-dot"></span>
+    <span>أسعار النفط</span>
+  </a>
+  <div class="ogw-tk-viewport">
+    <div class="ogw-tk-track" id="ogw-tk-track">
+      <span class="ogw-tk-item">جاري تحميل أسعار النفط والغاز والخامات العربية...</span>
+    </div>
+  </div>
+  <a class="ogw-tk-more" id="ogw-tk-more-link" href="https://www.oilgaswiki.com/p/oil-prices.html">كل الخامات العربية ←</a>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // Optional Cloudflare Worker URL (leave empty to use GitHub auto-updated JSON)
+  var WORKER_URL = "";
+  var GITHUB_JSON_URL = "https://raw.githubusercontent.com/pesoiq/oilgaswiki-prices/main/data/prices.json";
+  var PRICES_PAGE_URL = "https://www.oilgaswiki.com/p/oil-prices.html";
+
+  var homeLink = document.getElementById("ogw-tk-home-link");
+  var moreLink = document.getElementById("ogw-tk-more-link");
+  if (homeLink) homeLink.href = PRICES_PAGE_URL;
+  if (moreLink) moreLink.href = PRICES_PAGE_URL;
+
+  function fmt(v, d) {
+    return isNaN(Number(v)) ? "—" : Number(v).toFixed(d == null ? 2 : d);
+  }
+  function renderItem(label, price, dec, chg, pct) {
+    var c = Number(chg);
+    var hasChg = chg !== null && chg !== undefined && !isNaN(c);
+    var cls = !hasChg ? "flat" : (c > 0.0001 ? "up" : (c < -0.0001 ? "down" : "flat"));
+    var arrow = !hasChg ? "" : (c > 0.0001 ? "▲" : (c < -0.0001 ? "▼" : "•"));
+    var sign = c > 0.0001 ? "+" : "";
+    var chgHtml = hasChg
+      ? '<span class="ogw-tk-chg ' + cls + '">' + arrow + " " + sign + fmt(pct || 0, 2) + "%</span>"
+      : "";
+    return (
+      '<a class="ogw-tk-item" href="' + PRICES_PAGE_URL + '">' +
+        '<span class="ogw-tk-name">' + label + '</span>' +
+        '<span class="ogw-tk-val">$' + fmt(price, dec) + '</span>' +
+        chgHtml +
+      '</a><span class="ogw-tk-sep">|</span>'
+    );
+  }
+
+  function loadTicker() {
+    var bucket = Math.floor(Date.now() / 300000);
+    var urls = [];
+    if (WORKER_URL && WORKER_URL.trim()) urls.push(WORKER_URL.trim() + "?v=" + bucket);
+    urls.push(GITHUB_JSON_URL + "?v=" + bucket);
+
+    var i = 0;
+    function next() {
+      if (i >= urls.length) return Promise.reject();
+      return fetch(urls[i++], { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .catch(next);
+    }
+
+    next().then(function (data) {
+      var bMap = {};
+      (data.benchmarks || []).forEach(function (b) { bMap[b.id] = b; });
+      var aMap = {};
+      (data.arab_crudes || []).forEach(function (a) { aMap[a.id] = a; });
+
+      var htmlParts = [];
+      if (bMap.brent) htmlParts.push(renderItem("برنت", bMap.brent.price, 2, bMap.brent.change, bMap.brent.change_pct));
+      if (bMap.wti) htmlParts.push(renderItem("غرب تكساس", bMap.wti.price, 2, bMap.wti.change, bMap.wti.change_pct));
+      if (bMap.natgas) htmlParts.push(renderItem("الغاز الطبيعي", bMap.natgas.price, 3, bMap.natgas.change, bMap.natgas.change_pct));
+      if (bMap.oman) htmlParts.push(renderItem("🇴🇲 عُمان", bMap.oman.price, 2, bMap.oman.change, bMap.oman.change_pct));
+      if (aMap.uae_murban) htmlParts.push(renderItem("🇦🇪 مربان", aMap.uae_murban.price, 2, aMap.uae_murban.change, aMap.uae_murban.change_pct));
+      if (aMap.iraq_basrah_medium) htmlParts.push(renderItem("🇮🇶 البصرة المتوسط", aMap.iraq_basrah_medium.price, 2, aMap.iraq_basrah_medium.change, aMap.iraq_basrah_medium.change_pct));
+      if (aMap.saudi_arab_light) htmlParts.push(renderItem("🇸🇦 العربي الخفيف", aMap.saudi_arab_light.price, 2, aMap.saudi_arab_light.change, aMap.saudi_arab_light.change_pct));
+      if (aMap.kuwait_export) htmlParts.push(renderItem("🇰🇼 الكويتي", aMap.kuwait_export.price, 2, aMap.kuwait_export.change, aMap.kuwait_export.change_pct));
+      if (aMap.qatar_land) htmlParts.push(renderItem("🇶🇦 قطر البري", aMap.qatar_land.price, 2, aMap.qatar_land.change, aMap.qatar_land.change_pct));
+      if (aMap.bahrain_banoco) htmlParts.push(renderItem("🇧🇭 البحرين", aMap.bahrain_banoco.price, 2, aMap.bahrain_banoco.change, aMap.bahrain_banoco.change_pct));
+      if (aMap.opec_basket) htmlParts.push(renderItem("🛢️ سلة أوبك", aMap.opec_basket.price, 2, aMap.opec_basket.change, aMap.opec_basket.change_pct));
+
+      var track = document.getElementById("ogw-tk-track");
+      if (track && htmlParts.length) {
+        // Two identical flex groups for pixel-perfect seamless RTL loop
+        var group = '<span class="ogw-tk-group">' + htmlParts.join("") + '</span>';
+        track.innerHTML = group + group;
+      }
+    }).catch(function () {});
+  }
+
+  loadTicker();
+  setInterval(function () {
+    if (document.visibilityState === "visible") loadTicker();
+  }, 300000);
+})();
+</script>
