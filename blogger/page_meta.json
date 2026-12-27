@@ -4,5 +4,5 @@
   "title": "أسعار النفط والغاز والخامات العربية اليوم",
   "url": "https://www.oilgaswiki.com/p/blog-page.html",
   "status": "LIVE",
-  "worker_url": ""
+  "worker_url": "https://oilgaswiki-prices.abaas19991224.workers.dev/prices.json"
 }
