@@ -92,8 +92,73 @@ function parseCnbcTime(raw) {
   if (!raw) return now;
   const s = String(raw).trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T21:00:00Z`;
+  const normalized = s.replace(/([+-]\d{2})(\d{2})$/, "$1:$2");
+  const parsed = new Date(normalized);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().replace(/\.\d{3}Z$/, "Z");
+  }
   const m = s.match(/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/);
   return m ? `${m[1]}Z` : now;
+}
+
+function getNyParts(date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+  const map = {};
+  for (const p of parts) map[p.type] = p.value;
+  return map;
+}
+
+function isFuturesScheduleClosed(now = new Date()) {
+  try {
+    const map = getNyParts(now);
+    const days = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const dow = days[map.weekday];
+    const hr = parseInt(map.hour, 10) % 24;
+    if (dow === 6) return true; // Saturday
+    if (dow === 0 && hr < 18) return true; // Sunday before 18:00 ET
+    if (dow === 5 && hr >= 17) return true; // Friday from 17:00 ET
+    if (dow >= 1 && dow <= 4 && hr === 17) return true; // Daily break 17:00-18:00 ET
+    return false;
+  } catch (_) {
+    const dow = now.getUTCDay();
+    const hr = now.getUTCHours();
+    return dow === 6 || (dow === 0 && hr < 22) || (dow === 5 && hr >= 22);
+  }
+}
+
+function detectQuoteClosed(q, marketTimeIso, scheduleClosed, nowMs) {
+  if (scheduleClosed) return true;
+  const status = String(q?.curmktstatus || "").trim().toUpperCase();
+  if (status === "CLOSED" || status === "POST_MKT" || status === "PRE_MKT") {
+    return true;
+  }
+  const ts = Date.parse(marketTimeIso);
+  if (Number.isFinite(ts) && nowMs - ts > 4 * 3600 * 1000) {
+    return true;
+  }
+  return false;
+}
+
+function nyTradingSessionKey(unixSec) {
+  // Energy futures session rolls over at 18:00 America/New_York
+  const d = new Date(unixSec * 1000);
+  const map = getNyParts(d);
+  const hr = parseInt(map.hour, 10) % 24;
+  if (hr >= 18) {
+    const next = new Date(d.getTime() + 8 * 3600 * 1000);
+    const nm = getNyParts(next);
+    return `${nm.year}-${nm.month}-${nm.day}`;
+  }
+  return `${map.year}-${map.month}-${map.day}`;
 }
 
 async function fetchCnbcBatch() {
@@ -124,16 +189,43 @@ async function fetchYahooSpark(spec) {
     const raw = await resp.json();
     const item = raw?.chart?.result?.[0];
     if (!item) return null;
-    const closes = (item?.indicators?.quote?.[0]?.close || [])
-      .map(Number)
-      .filter((v) => Number.isFinite(v) && v >= spec.min && v <= spec.max)
-      .map((v) => roundTo(v, spec.decimals));
+    const rawCloses = item?.indicators?.quote?.[0]?.close || [];
+    const timestamps = item?.timestamp || [];
+    const closes = [];
+    const sessionCloses = new Map();
+    for (let i = 0; i < rawCloses.length; i++) {
+      const v = Number(rawCloses[i]);
+      if (!Number.isFinite(v) || v < spec.min || v > spec.max) continue;
+      const rv = roundTo(v, spec.decimals);
+      closes.push(rv);
+      if (timestamps[i]) {
+        try {
+          sessionCloses.set(nyTradingSessionKey(timestamps[i]), rv);
+        } catch (_) {}
+      }
+    }
+    const orderedSessions = Array.from(sessionCloses.entries())
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+      .map((e) => e[1]);
+    const lastSessionClose = orderedSessions.length >= 1 ? orderedSessions[orderedSessions.length - 1] : null;
+    const lastSessionPrevClose = orderedSessions.length >= 2 ? orderedSessions[orderedSessions.length - 2] : null;
+
     const meta = item.meta || {};
     const price = parseNum(meta.regularMarketPrice);
-    const prev = parseNum(meta.previousClose ?? meta.chartPreviousClose);
+    const explicitPrev = parseNum(meta.previousClose);
+    const fallbackPrev = lastSessionPrevClose ?? parseNum(meta.chartPreviousClose);
+    const prev = explicitPrev ?? fallbackPrev;
+    const mktTs = Number(meta.regularMarketTime);
+    const marketTime =
+      Number.isFinite(mktTs) && mktTs > 0
+        ? new Date(mktTs * 1000).toISOString().replace(/\.\d{3}Z$/, "Z")
+        : null;
     return {
       price: price !== null && price >= spec.min && price <= spec.max ? roundTo(price, spec.decimals) : null,
       prev_close: prev !== null ? roundTo(prev, spec.decimals) : null,
+      last_session_close: lastSessionClose,
+      last_session_prev_close: lastSessionPrevClose,
+      market_time_utc: marketTime,
       sparkline: closes.slice(-24),
     };
   } catch (_) {
@@ -321,7 +413,11 @@ export default {
       const warnings = [];
       if (cnbcRes.status !== "fulfilled") warnings.push(`cnbc: ${cnbcRes.reason?.message}`);
 
+      const nowDate = new Date();
+      const nowMs = nowDate.getTime();
+      const scheduleClosed = isFuturesScheduleClosed(nowDate);
       const benchmarks = [];
+      let anyFuturesOpen = false;
       GLOBAL_SPECS.forEach((spec, idx) => {
         const q = cnbcMap[spec.cnbc_symbol];
         const yData = yahooSparks[idx]?.status === "fulfilled" ? yahooSparks[idx].value : null;
@@ -330,7 +426,7 @@ export default {
         let prevClose = q ? parseNum(q.previous_day_closing) : null;
         let change = q ? parseNum(q.change) : null;
         let changePct = q ? parseNum(q.change_pct) : null;
-        let marketTime = q ? parseCnbcTime(q.last_time) : new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+        let marketTime = q ? parseCnbcTime(q.last_time) : nowDate.toISOString().replace(/\.\d{3}Z$/, "Z");
         let source = "CNBC Futures (Cloudflare Edge)";
 
         if (price === null || price < spec.min || price > spec.max) {
@@ -339,6 +435,7 @@ export default {
             prevClose = yData.prev_close ?? price;
             change = roundTo(price - prevClose, spec.decimals);
             changePct = prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
+            if (yData.market_time_utc) marketTime = yData.market_time_utc;
             source = "Yahoo Finance (Cloudflare Edge)";
           } else {
             warnings.push(`${spec.id}: missing live quote`);
@@ -350,6 +447,26 @@ export default {
           change = change !== null ? roundTo(change, spec.decimals) : roundTo(price - prevClose, spec.decimals);
           changePct =
             changePct !== null ? roundTo(changePct, 2) : prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
+        }
+
+        const isClosed = detectQuoteClosed(q, marketTime, scheduleClosed, nowMs);
+        if (!isClosed) anyFuturesOpen = true;
+
+        // When futures markets are closed (weekend/holiday), CNBC may reset change to 0 (UNCH) with prevClose === price.
+        // Recover the real previous trading session's change from Yahoo daily sessions ONLY when same contract (within 0.5%).
+        if (
+          isClosed &&
+          Math.abs(change) < 1e-6 &&
+          yData &&
+          yData.last_session_close !== null &&
+          yData.last_session_prev_close !== null &&
+          price > 0 &&
+          Math.abs(yData.last_session_close - price) / price < 0.005 &&
+          Math.abs(price - yData.last_session_prev_close) > 1e-6
+        ) {
+          prevClose = yData.last_session_prev_close;
+          change = roundTo(price - prevClose, spec.decimals);
+          changePct = prevClose ? roundTo((change / prevClose) * 100, 2) : 0;
         }
 
         let sparkline = [prevClose, price];
@@ -374,9 +491,10 @@ export default {
           change,
           change_pct: changePct,
           market_time_utc: marketTime,
+          market_status: isClosed ? "closed" : "open",
           sparkline,
           pricing_type: "live_futures",
-          pricing_label_ar: "مباشر (عقود آجلة)",
+          pricing_label_ar: isClosed ? "إغلاق آخر جلسة" : "مباشر (عقود آجلة)",
           source,
           stale: false,
         });
@@ -423,6 +541,7 @@ export default {
         site_url: "https://www.oilgaswiki.com/",
         updated_at_utc: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
         osp_config_updated: config.config_updated_at,
+        market_status: anyFuturesOpen ? "open" : "closed",
         benchmarks,
         arab_crudes: buildArabCrudes(config, oman),
         methodology_ar:

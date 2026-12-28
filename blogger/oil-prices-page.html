@@ -21,7 +21,7 @@
       --ogw-amber-bg: rgba(245, 158, 11, 0.15);
       --ogw-radius: 14px;
       --ogw-shadow: 0 4px 18px rgba(44, 30, 42, 0.06);
-      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif !important;
       color: var(--ogw-text);
       line-height: 1.6;
       margin: 8px 0 24px;
@@ -29,7 +29,7 @@
     }
     #ogw-oil-app *, #ogw-oil-app *::before, #ogw-oil-app *::after {
       box-sizing: border-box;
-      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif !important;
     }
     body.dark-mode #ogw-oil-app,
     .dark-mode #ogw-oil-app {
@@ -545,6 +545,80 @@
     }
     #ogw-oil-app .ogw-method-item b { color: var(--ogw-text); }
 
+    #ogw-oil-app .ogw-faq-sec {
+      margin-top: 22px;
+      background: var(--ogw-bg);
+      border: 1px solid var(--ogw-border);
+      border-radius: var(--ogw-radius);
+      padding: 18px 20px;
+      box-shadow: var(--ogw-shadow);
+    }
+    #ogw-oil-app .ogw-faq-title {
+      margin: 0 0 12px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--ogw-text);
+    }
+    #ogw-oil-app .ogw-faq-item {
+      border: 1px solid var(--ogw-border);
+      border-radius: 10px;
+      background: var(--ogw-surface);
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    #ogw-oil-app .ogw-faq-item:last-child { margin-bottom: 0; }
+    #ogw-oil-app .ogw-faq-item summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ogw-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    #ogw-oil-app .ogw-faq-item summary::-webkit-details-marker { display: none; }
+    #ogw-oil-app .ogw-faq-item summary::after {
+      content: "+";
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ogw-primary);
+      flex-shrink: 0;
+    }
+    #ogw-oil-app .ogw-faq-item[open] summary::after { content: "−"; }
+    #ogw-oil-app .ogw-faq-ans {
+      padding: 0 14px 13px;
+      font-size: 13.5px;
+      color: var(--ogw-muted);
+      line-height: 1.75;
+      border-top: 1px solid var(--ogw-border);
+      padding-top: 10px;
+    }
+    #ogw-oil-app .ogw-tools-strip {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ogw-muted);
+    }
+    #ogw-oil-app .ogw-tools-strip a {
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--ogw-primary-soft);
+      color: var(--ogw-primary);
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    body.dark-mode #ogw-oil-app .ogw-tools-strip a,
+    .dark-mode #ogw-oil-app .ogw-tools-strip a {
+      color: #e4a8f2;
+    }
+
     #ogw-oil-app .ogw-skeleton {
       flex: 1 1 225px;
       min-width: 215px;
@@ -615,7 +689,7 @@
     <span class="ogw-mkt-status" id="ogw-market-status"></span>
   </div>
   <div class="ogw-chart-panel">
-    <div class="ogw-tv-box" id="ogw-tv-container"></div>
+    <div class="ogw-tv-box" id="ogw-tv-container" style="display:flex;align-items:center;justify-content:center;color:var(--ogw-muted);font-size:13.5px;cursor:pointer;">جاري تجهيز الرسم البياني التفاعلي...</div>
   </div>
 
   <div class="ogw-sec-head">
@@ -670,6 +744,36 @@
       الأسعار المعروضة لأغراض إعلامية ومعلوماتية فقط.
     </p>
   </div>
+
+  <section class="ogw-faq-sec" aria-label="الأسئلة الشائعة حول أسعار النفط">
+    <h2 class="ogw-faq-title">الأسئلة الشائعة حول أسعار النفط والخامات العربية</h2>
+    <details class="ogw-faq-item" open="open">
+      <summary>كيف يتم تحديث أسعار النفط والغاز على OilGasWiki؟</summary>
+      <div class="ogw-faq-ans">تُحدّث أسعار العقود الآجلة العالمية لخام برنت (ICE Brent) وخام غرب تكساس (NYMEX WTI) والغاز الطبيعي (Henry Hub) آلياً كل 5 دقائق عبر خوادم Cloudflare Edge، بينما يُجلب سعر خام عُمان (OQD Marker) يومياً مباشرةً من بورصة الخليج للسلع (GME).</div>
+    </details>
+    <details class="ogw-faq-item">
+      <summary>كيف تُحسب أسعار الخامات العربية مثل خام البصرة والعربي الخفيف ومربان؟</summary>
+      <div class="ogw-faq-ans">تعتمد شركات النفط الوطنية (سومو العراقية، أرامكو السعودية، أدنوك الإماراتية، مؤسسة البترول الكويتية، وقطر للطاقة) معادلة تسعير رسمية تقوم على سعر خام القياس (عُمان/دبي) مضافاً إليه أو مطروحاً منه الفارق الشهري الرسمي (OSP Differential) المعلن شهرياً للشحنات المتجهة إلى آسيا.</div>
+    </details>
+    <details class="ogw-faq-item">
+      <summary>ما الفرق بين خام برنت وخام غرب تكساس (WTI) وخام عُمان؟</summary>
+      <div class="ogw-faq-ans">يمثّل خام برنت (ICE Brent) المرجع الأوسع لتسعير نحو ثلثي تجارة النفط العالمية، ويمثّل خام غرب تكساس (WTI) المرجع الرئيسي للنفط الخفيف الحلو في أمريكا الشمالية، بينما يُعد خام عُمان (GME OQD) خام القياس الرسمي الأهم لتسعير صادرات نفط الخليج العربي إلى الأسواق الآسيوية.</div>
+    </details>
+    <details class="ogw-faq-item">
+      <summary>كيف يُحوّل سعر برميل النفط إلى سعر الطن المتري (Metric Ton)؟</summary>
+      <div class="ogw-faq-ans">يعتمد التحويل على الكثافة النوعية للخام (درجة API): أولاً يُحسب الوزن النوعي بالمعادلة SG = 141.5 / (API + 131.5)، ثم يُحسب عدد البراميل في الطن المتري عبر 6.2898 / SG؛ ويتراوح عادةً بين نحو 6.8 برميل/طن للخامات الثقيلة مثل البصرة الثقيل ونحو 7.6 برميل/طن للخامات الخفيفة جداً مثل مربان ودخان.</div>
+    </details>
+    <details class="ogw-faq-item">
+      <summary>ما الفرق بين النفط الخفيف الحلو والنفط الثقيل الحامض؟</summary>
+      <div class="ogw-faq-ans">يُصنّف الخام خفيفاً عندما تتجاوز كثافته 31.1 درجة API ومتوسطاً بين 22.3 و31.1 وثقيلاً دون 22.3 درجة، كما يُسمّى حلواً (Sweet) إذا قلّت نسبة الكبريت فيه عن 0.5% وحامضاً (Sour) إذا زادت عن ذلك؛ وعادةً ما يُباع الخام الأخف والأقل كبريتاً بسعر أعلى لسهولة تكريره وارتفاع حصيلته من البنزين والديزل.</div>
+    </details>
+    <div class="ogw-tools-strip">
+      <span>أدوات OilGasWiki الأخرى:</span>
+      <a href="https://www.oilgaswiki.com/p/pid-decoder.html">مفسّر رموز P&amp;ID</a>
+      <a href="https://www.oilgaswiki.com/p/oil-gas-acronyms.html">قاموس الاختصارات النفطية</a>
+      <a href="https://www.oilgaswiki.com/2025/09/physical-and-chemical-properties-of-crude-oil.html">الخواص الفيزيائية والكيميائية للنفط الخام</a>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -692,7 +796,8 @@
     countryFilter: "ALL",
     unitMode: "bbl",
     expandedRowId: null,
-    tvTheme: null
+    tvTheme: null,
+    tvLoaded: false
   };
 
   function esc(str) {
@@ -708,12 +813,15 @@
     return Number(val).toFixed(dec == null ? 2 : dec);
   }
 
-  function formatChangeBadge(change, pct, dec) {
+  function formatChangeBadge(change, pct, dec, marketStatus) {
     if (change === null || change === undefined || isNaN(Number(change))) {
       return '<span class="ogw-chg flat">مرجع رسمي</span>';
     }
     var c = Number(change);
     var p = Number(pct || 0);
+    if (marketStatus === "closed" && Math.abs(c) < 0.0001) {
+      return '<span class="ogw-chg flat">السوق مغلق</span>';
+    }
     var cls = c > 0.0001 ? "up" : (c < -0.0001 ? "down" : "flat");
     var arrow = c > 0.0001 ? SYM_UP : (c < -0.0001 ? SYM_DOWN : SYM_FLAT);
     var sign = c > 0.0001 ? "+" : "";
@@ -818,8 +926,13 @@
       }
 
       if (!isClosed) {
-        el.className = "ogw-mkt-status open";
-        el.innerHTML = '<span class="ogw-mkt-dot"></span><span>السوق العالمي مفتوح الآن</span>';
+        if (state.data && state.data.market_status === "closed") {
+          el.className = "ogw-mkt-status closed";
+          el.innerHTML = '<span class="ogw-mkt-dot"></span><span>السوق العالمي مغلق (عطلة رسمية)</span>';
+        } else {
+          el.className = "ogw-mkt-status open";
+          el.innerHTML = '<span class="ogw-mkt-dot"></span><span>السوق العالمي مفتوح الآن</span>';
+        }
       } else {
         var hLeft = Math.floor(minsUntilOpen / 60);
         var mLeft = minsUntilOpen % 60;
@@ -883,7 +996,7 @@
               '<div class="ogw-price">$' + fmtNum(b.price, b.decimals) + '</div>' +
               '<div class="ogw-unit">' + esc(b.unit_ar) + staleNote + '</div>' +
             '</div>' +
-            formatChangeBadge(b.change, b.change_pct, b.decimals) +
+            formatChangeBadge(b.change, b.change_pct, b.decimals, b.market_status) +
           '</div>' +
           '<div class="ogw-spark-wrap">' + buildSparklineSvg(b.sparkline, trendCls) + '</div>' +
           '<div class="ogw-card-foot">' +
@@ -1064,7 +1177,7 @@
       hideSymbolLogo: false,
       scalePosition: "right",
       scaleMode: "Normal",
-      fontFamily: "Tahoma, sans-serif",
+      fontFamily: "IBM Plex Sans Arabic, Tahoma, sans-serif",
       fontSize: "12",
       noTimeScale: false,
       valuesTracking: "1",
@@ -1125,6 +1238,7 @@
         renderBenchmarks(data);
         renderFilters(data);
         renderArabTable(data);
+        updateMarketStatus();
       })
       .catch(function (err) {
         if (errBox) {
@@ -1156,13 +1270,41 @@
     });
   }
 
+  function initTradingViewLazy() {
+    var container = document.getElementById("ogw-tv-container");
+    if (!container) return;
+
+    function triggerMount() {
+      if (state.tvLoaded) return;
+      state.tvLoaded = true;
+      mountTradingView();
+    }
+
+    container.addEventListener("click", triggerMount, { once: true });
+
+    if (typeof IntersectionObserver !== "undefined") {
+      var io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            io.disconnect();
+            triggerMount();
+            break;
+          }
+        }
+      }, { rootMargin: "120px 0px" });
+      io.observe(container);
+    } else {
+      setTimeout(triggerMount, 1500);
+    }
+  }
+
   loadPrices(false);
   updateMarketStatus();
-  mountTradingView();
+  initTradingViewLazy();
 
   try {
     var observer = new MutationObserver(function () {
-      mountTradingView();
+      if (state.tvLoaded) mountTradingView();
     });
     observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
@@ -1178,4 +1320,104 @@
     }
   }, 300000);
 })();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Dataset",
+      "name": "أسعار النفط والغاز والخامات العربية اليوم — OilGasWiki",
+      "alternateName": "OilGasWiki Live Global & Arab Crude Oil Prices",
+      "description": "بيانات حيّة محدّثة كل 5 دقائق لأسعار خام برنت (ICE Brent) وخام غرب تكساس (WTI) والغاز الطبيعي (Henry Hub) وخام عُمان (GME OQD) و12 خاماً عربياً وخليجياً (البصرة المتوسط والثقيل، العربي الخفيف والمتوسط والثقيل، مربان، الكويتي، قطر، البحرين، وسلة أوبك) مع مواصفات API ونسبة الكبريت وسعر الطن المتري.",
+      "url": "https://www.oilgaswiki.com/p/oil-prices.html",
+      "inLanguage": "ar",
+      "isAccessibleForFree": true,
+      "keywords": [
+        "أسعار النفط اليوم",
+        "سعر برميل برنت",
+        "سعر خام البصرة المتوسط",
+        "سعر الخام العربي الخفيف",
+        "سعر خام مربان",
+        "سعر خام عمان GME",
+        "سلة أوبك",
+        "سعر الغاز الطبيعي"
+      ],
+      "creator": {
+        "@type": "Organization",
+        "name": "OilGasWiki",
+        "url": "https://www.oilgaswiki.com/"
+      },
+      "measurementTechnique": "Live futures quotes (ICE/NYMEX) + GME OQD official marker + National Oil Company monthly OSP differentials",
+      "distribution": {
+        "@type": "DataDownload",
+        "encodingFormat": "application/json",
+        "contentUrl": "https://oilgaswiki-prices.abaas19991224.workers.dev/prices.json"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "كيف يتم تحديث أسعار النفط والغاز على OilGasWiki؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تُحدّث أسعار العقود الآجلة العالمية لخام برنت (ICE Brent) وخام غرب تكساس (NYMEX WTI) والغاز الطبيعي (Henry Hub) آلياً كل 5 دقائق عبر خوادم Cloudflare Edge، بينما يُجلب سعر خام عُمان (OQD Marker) يومياً مباشرةً من بورصة الخليج للسلع (GME)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "كيف تُحسب أسعار الخامات العربية مثل خام البصرة والعربي الخفيف ومربان؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "تعتمد شركات النفط الوطنية (سومو العراقية، أرامكو السعودية، أدنوك الإماراتية، مؤسسة البترول الكويتية، وقطر للطاقة) معادلة تسعير رسمية تقوم على سعر خام القياس (عُمان/دبي) مضافاً إليه أو مطروحاً منه الفارق الشهري الرسمي (OSP Differential) المعلن شهرياً للشحنات المتجهة إلى آسيا."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ما الفرق بين خام برنت وخام غرب تكساس (WTI) وخام عُمان؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "يمثّل خام برنت (ICE Brent) المرجع الأوسع لتسعير نحو ثلثي تجارة النفط العالمية، ويمثّل خام غرب تكساس (WTI) المرجع الرئيسي للنفط الخفيف الحلو في أمريكا الشمالية، بينما يُعد خام عُمان (GME OQD) خام القياس الرسمي الأهم لتسعير صادرات نفط الخليج العربي إلى الأسواق الآسيوية."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "كيف يُحوّل سعر برميل النفط إلى سعر الطن المتري (Metric Ton)؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "يعتمد التحويل على الكثافة النوعية للخام (درجة API): أولاً يُحسب الوزن النوعي بالمعادلة SG = 141.5 / (API + 131.5)، ثم يُحسب عدد البراميل في الطن المتري عبر 6.2898 / SG؛ ويتراوح عادةً بين نحو 6.8 برميل/طن للخامات الثقيلة مثل البصرة الثقيل ونحو 7.6 برميل/طن للخامات الخفيفة جداً مثل مربان ودخان."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ما الفرق بين النفط الخفيف الحلو والنفط الثقيل الحامض؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "يُصنّف الخام خفيفاً عندما تتجاوز كثافته 31.1 درجة API ومتوسطاً بين 22.3 و31.1 وثقيلاً دون 22.3 درجة، كما يُسمّى حلواً (Sweet) إذا قلّت نسبة الكبريت فيه عن 0.5% وحامضاً (Sour) إذا زادت عن ذلك؛ وعادةً ما يُباع الخام الأخف والأقل كبريتاً بسعر أعلى لسهولة تكريره وارتفاع حصيلته من البنزين والديزل."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "الرئيسية",
+          "item": "https://www.oilgaswiki.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "أسعار النفط والغاز والخامات العربية اليوم",
+          "item": "https://www.oilgaswiki.com/p/oil-prices.html"
+        }
+      ]
+    }
+  ]
+}
 </script>

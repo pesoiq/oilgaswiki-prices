@@ -6,19 +6,20 @@
       border-bottom: 2px solid #9c27b0;
       border-radius: 8px;
       margin: 0 0 10px;
-      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif !important;
       font-size: 13px;
       line-height: 1.4;
       display: flex;
       align-items: center;
       overflow: hidden;
+      height: 40px;
       min-height: 40px;
       position: relative;
       z-index: 50;
     }
     #ogw-ticker-bar * {
       box-sizing: border-box;
-      font-family: Tahoma, "Segoe UI", Arial, sans-serif !important;
+      font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif !important;
     }
     #ogw-ticker-bar .ogw-tk-badge {
       background: #9c27b0;
@@ -119,7 +120,7 @@
     }
   </style>
 
-  <a class="ogw-tk-badge" id="ogw-tk-home-link" href="https://www.oilgaswiki.com/p/blog-page.html">
+  <a class="ogw-tk-badge" id="ogw-tk-home-link" href="https://www.oilgaswiki.com/p/oil-prices.html">
     <span class="ogw-tk-dot"></span>
     <span>أسعار النفط</span>
   </a>
@@ -128,7 +129,7 @@
       <span class="ogw-tk-item">جاري تحميل أسعار النفط والغاز...</span>
     </div>
   </div>
-  <a class="ogw-tk-more" id="ogw-tk-more-link" href="https://www.oilgaswiki.com/p/blog-page.html">عرض الكل</a>
+  <a class="ogw-tk-more" id="ogw-tk-more-link" href="https://www.oilgaswiki.com/p/oil-prices.html">عرض الكل</a>
 </div>
 
 <script>
@@ -136,7 +137,7 @@
   "use strict";
   var WORKER_URL = "https://oilgaswiki-prices.abaas19991224.workers.dev/prices.json";
   var GITHUB_JSON_URL = "https://raw.githubusercontent.com/pesoiq/oilgaswiki-prices/main/data/prices.json";
-  var PRICES_PAGE_URL = "https://www.oilgaswiki.com/p/blog-page.html";
+  var PRICES_PAGE_URL = "https://www.oilgaswiki.com/p/oil-prices.html";
 
   var SYM_UP = "\u25B2";
   var SYM_DOWN = "\u25BC";

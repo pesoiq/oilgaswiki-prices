@@ -27,6 +27,7 @@ TICKER_HTML_PATH = ROOT_DIR / "blogger" / "ticker-gadget.html"
 META_PATH = ROOT_DIR / "blogger" / "page_meta.json"
 
 PAGE_TITLE = "أسعار النفط والغاز والخامات العربية اليوم"
+PAGE_SLUG_EN = "oil-prices"
 
 
 def apply_worker_url(html: str, worker_url: str | None) -> str:
@@ -116,10 +117,20 @@ def main() -> int:
         action = "UPDATED"
     else:
         params = {"isDraft": "true"} if args.draft else {}
-        r = requests.post(
+        r1 = requests.post(
             f"{bc.API_BASE}/blogs/{bc.BLOG_ID}/pages",
             headers=headers,
             params=params,
+            json={"kind": "blogger#page", "title": PAGE_SLUG_EN, "content": html},
+            timeout=30,
+        )
+        if r1.status_code not in (200, 201):
+            print(f"BLOGGER_API_CREATE_ERROR HTTP {r1.status_code}: {r1.text[:400]}", file=sys.stderr)
+            return 1
+        pid = r1.json()["id"]
+        r = requests.patch(
+            f"{bc.API_BASE}/blogs/{bc.BLOG_ID}/pages/{pid}",
+            headers=headers,
             json=payload,
             timeout=30,
         )
@@ -134,6 +145,13 @@ def main() -> int:
     page_url = page.get("url", "")
     status = page.get("status", "LIVE")
 
+    prev_worker = ""
+    if META_PATH.exists():
+        try:
+            prev_worker = json.loads(META_PATH.read_text(encoding="utf-8")).get("worker_url", "")
+        except Exception:
+            pass
+
     META_PATH.write_text(
         json.dumps(
             {
@@ -142,7 +160,7 @@ def main() -> int:
                 "title": page.get("title"),
                 "url": page_url,
                 "status": status,
-                "worker_url": args.worker_url or "",
+                "worker_url": args.worker_url if args.worker_url is not None else prev_worker,
             },
             ensure_ascii=False,
             indent=2,

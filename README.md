@@ -25,7 +25,7 @@
 - `scripts/fetch_prices.py` — سكربت Python محلي (أو عبر GitHub Actions إذا كانت مفعّلة) لتوليد نسخة احتياطية محدثة في `data/prices.json`.
 - `scripts/publish_blogger_page.py` — سكربت نشر وتحديث صفحة بلوجر مباشرة عبر Blogger API (مع خيار `--worker-url`).
 - `data/prices.json` — ملف JSON احتياطي جاهز للقراءة الفورية من بلوجر.
-- `blogger/oil-prices-page.html` — كود الصفحة الكاملة المنشورة على OilGasWiki (`https://www.oilgaswiki.com/p/blog-page.html`).
+- `blogger/oil-prices-page.html` — كود الصفحة الكاملة المنشورة على OilGasWiki (`https://www.oilgaswiki.com/p/oil-prices.html`).
 - `blogger/ticker-gadget.html` — كود الشريط العلوي المتحرك (إضافة أداة HTML/JavaScript في التنسيق).
 
 ## تفعيل التحديث الحيّ كل 5 دقائق عبر Cloudflare Worker (دقيقة واحدة)

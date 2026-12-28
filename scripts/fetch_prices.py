@@ -26,6 +26,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
+
+NY_TZ = ZoneInfo("America/New_York")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT_DIR / "osp_config.json"
@@ -140,12 +143,30 @@ def fetch_yahoo_chart(yahoo_symbol: str, decimals: int, min_v: float, max_v: flo
             item = res[0]
             meta = item.get("meta", {})
             price = parse_num(meta.get("regularMarketPrice"))
-            closes = [
-                round(float(c), decimals)
-                for c in (item.get("indicators", {}).get("quote", [{}])[0].get("close") or [])
-                if c is not None and min_v <= float(c) <= max_v
-            ]
-            prev = parse_num(meta.get("previousClose") or meta.get("chartPreviousClose"))
+            raw_closes = item.get("indicators", {}).get("quote", [{}])[0].get("close") or []
+            timestamps = item.get("timestamp") or []
+            closes: list[float] = []
+            session_closes: dict[str, float] = {}
+            for i, c in enumerate(raw_closes):
+                if c is None:
+                    continue
+                val = float(c)
+                if not (min_v <= val <= max_v):
+                    continue
+                rv = round(val, decimals)
+                closes.append(rv)
+                if i < len(timestamps) and timestamps[i]:
+                    d_ny = dt.datetime.fromtimestamp(int(timestamps[i]), tz=NY_TZ)
+                    sess_d = (d_ny + dt.timedelta(days=1)).date() if d_ny.hour >= 18 else d_ny.date()
+                    session_closes[sess_d.isoformat()] = rv
+            ordered_sessions = [v for _, v in sorted(session_closes.items())]
+            last_sess_close = ordered_sessions[-1] if len(ordered_sessions) >= 1 else None
+            last_sess_prev = ordered_sessions[-2] if len(ordered_sessions) >= 2 else None
+
+            explicit_prev = parse_num(meta.get("previousClose"))
+            prev = explicit_prev if explicit_prev is not None else (
+                last_sess_prev if last_sess_prev is not None else parse_num(meta.get("chartPreviousClose"))
+            )
             mkt_ts = meta.get("regularMarketTime")
             mkt_iso = (
                 dt.datetime.fromtimestamp(int(mkt_ts), tz=dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -155,6 +176,8 @@ def fetch_yahoo_chart(yahoo_symbol: str, decimals: int, min_v: float, max_v: flo
             return {
                 "price": round(price, decimals) if (price is not None and min_v <= price <= max_v) else None,
                 "prev_close": round(prev, decimals) if prev is not None else None,
+                "last_session_close": last_sess_close,
+                "last_session_prev_close": last_sess_prev,
                 "sparkline": closes[-24:],
                 "market_time_utc": mkt_iso,
             }
@@ -168,13 +191,57 @@ def parse_cnbc_time(raw_time: str | None) -> str:
     if not raw_time:
         return now_iso
     s = raw_time.strip()
-    # Formats like "2026-12-25" or "2026-12-25T16:59:00.000-0500"
+    # Formats like "2026-12-25" or "2026-12-28T07:30:05.000-0500"
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
         return f"{s}T21:00:00Z"
+    norm = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", s)
+    try:
+        parsed = dt.datetime.fromisoformat(norm)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        pass
     m = re.match(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})", s)
     if m:
         return m.group(1) + "Z"
     return now_iso
+
+
+def is_futures_schedule_closed(now_utc: dt.datetime | None = None) -> bool:
+    now_ny = (now_utc or dt.datetime.now(dt.timezone.utc)).astimezone(NY_TZ)
+    dow = now_ny.weekday()  # Mon=0 .. Sun=6
+    hr = now_ny.hour
+    if dow == 5:  # Saturday
+        return True
+    if dow == 6 and hr < 18:  # Sunday before 18:00 ET
+        return True
+    if dow == 4 and hr >= 17:  # Friday from 17:00 ET
+        return True
+    if 0 <= dow <= 3 and hr == 17:  # Mon-Thu settlement break 17:00-18:00 ET
+        return True
+    return False
+
+
+def detect_quote_closed(
+    q: dict[str, Any] | None,
+    market_time_iso: str | None,
+    schedule_closed: bool,
+    now_utc: dt.datetime,
+) -> bool:
+    if schedule_closed:
+        return True
+    status = str((q or {}).get("curmktstatus") or "").strip().upper()
+    if status in {"CLOSED", "POST_MKT", "PRE_MKT"}:
+        return True
+    if market_time_iso:
+        try:
+            q_dt = dt.datetime.fromisoformat(market_time_iso.replace("Z", "+00:00"))
+            if (now_utc - q_dt).total_seconds() > 4 * 3600:
+                return True
+        except ValueError:
+            pass
+    return False
 
 
 def build_global_benchmarks(prev_benchmarks: dict[str, dict[str, Any]], errors: list[str]) -> list[dict[str, Any]]:
@@ -184,6 +251,8 @@ def build_global_benchmarks(prev_benchmarks: dict[str, dict[str, Any]], errors: 
     except Exception as exc:
         errors.append(f"cnbc_batch: {exc}")
 
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    schedule_closed = is_futures_schedule_closed(now_utc)
     results: list[dict[str, Any]] = []
     for idx, spec in enumerate(GLOBAL_SPECS):
         dec = spec["decimals"]
@@ -236,6 +305,34 @@ def build_global_benchmarks(prev_benchmarks: dict[str, dict[str, Any]], errors: 
                 results.append(fb)
             continue
 
+        is_closed = detect_quote_closed(q, market_time_utc, schedule_closed, now_utc)
+
+        # When markets are closed (weekend/holiday) and CNBC resets change to 0 (UNCH),
+        # recover real last-session change from Yahoo daily closes (same contract within 0.5%)
+        # or from previous saved snapshot if matching the exact same closing price.
+        if is_closed and abs(change or 0.0) < 1e-6:
+            y_last = yahoo.get("last_session_close") if yahoo else None
+            y_prev = yahoo.get("last_session_prev_close") if yahoo else None
+            if (
+                y_last is not None
+                and y_prev is not None
+                and price > 0
+                and abs(y_last - price) / price < 0.005
+                and abs(price - y_prev) > 1e-6
+            ):
+                prev_close = y_prev
+                change = round(price - prev_close, dec)
+                change_pct = round((change / prev_close) * 100.0, 2) if prev_close else 0.0
+            elif (
+                prev_saved
+                and prev_saved.get("price") is not None
+                and abs(float(prev_saved["price"]) - price) < 1e-6
+                and abs(float(prev_saved.get("change") or 0.0)) > 1e-6
+            ):
+                prev_close = round(float(prev_saved["prev_close"]), dec)
+                change = round(float(prev_saved["change"]), dec)
+                change_pct = round(float(prev_saved["change_pct"]), 2)
+
         # Build clean sparkline (prefer Yahoo 24h series adjusted/appended with live price, else rolling history)
         sparkline: list[float] = []
         if yahoo and len(yahoo.get("sparkline") or []) >= 4:
@@ -268,9 +365,10 @@ def build_global_benchmarks(prev_benchmarks: dict[str, dict[str, Any]], errors: 
                 "change": change,
                 "change_pct": change_pct,
                 "market_time_utc": market_time_utc,
+                "market_status": "closed" if is_closed else "open",
                 "sparkline": sparkline,
                 "pricing_type": "live_futures",
-                "pricing_label_ar": "مباشر (عقود آجلة)",
+                "pricing_label_ar": "إغلاق آخر جلسة" if is_closed else "مباشر (عقود آجلة)",
                 "source": source,
                 "stale": False,
             }
@@ -489,12 +587,14 @@ def main() -> int:
     arab_crudes = build_arab_crudes(config, benchmarks_by_id["oman"])
     now_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    any_open = any(b.get("market_status") == "open" for b in benchmarks if b.get("pricing_type") == "live_futures")
     payload = {
         "schema_version": 1,
         "site": "OilGasWiki",
         "site_url": "https://www.oilgaswiki.com/",
         "updated_at_utc": now_utc,
         "osp_config_updated": config.get("config_updated_at"),
+        "market_status": "open" if any_open else "closed",
         "benchmarks": benchmarks,
         "arab_crudes": arab_crudes,
         "methodology_ar": (

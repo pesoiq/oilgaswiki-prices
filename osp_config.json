@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "config_updated_at": "2026-12-27",
+  "config_updated_at": "2026-12-28",
   "notes": "Official Monthly Selling Price (OSP) differentials vs. Oman/Dubai benchmark (USD/bbl) and verified crude assay specifications. Update differentials monthly when NOCs (Aramco, SOMO, ADNOC, KPC, QatarEnergy, Bapco) release new OSP circulars.",
   "opec_basket_reference": {
     "price_usd": 81.89,
     "date": "2026-12-22",
-    "prev_price_usd": null,
+    "prev_price_usd": 80.12,
     "source": "OPEC Reference Basket (ORB) - آخر قراءة رسمية منشورة"
   },
   "arab_crudes": [
@@ -42,10 +42,10 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري وفق OSP",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": 4.0,
-      "osp_basis_ar": "+$4.00 فوق دبي/عُمان",
-      "effective_month_ar": "ديسمبر 2026",
-      "note_ar": "خام الإمارات القياسي الخفيف، يُتداول أيضاً بعقود آجلة في بورصة أبوظبي (IFAD) وتُحدد أدنوك فارق OSP شهرياً مقابل خام دبي."
+      "osp_diff_usd": 3.0,
+      "osp_basis_ar": "+$3.00 فوق بلاتس دبي",
+      "effective_month_ar": "يناير 2027",
+      "note_ar": "خام الإمارات القياسي الخفيف؛ تسعّره أدنوك شهرياً بفارق رسمي فوق خام بلاتس دبي (منهجية التسعير الفوري المعتمدة منذ نوفمبر 2026)."
     },
     {
       "id": "saudi_arab_light",
@@ -61,9 +61,9 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري وفق OSP",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": -7.0,
-      "osp_basis_ar": "-$7.00 مقابل عُمان/دبي (يناير 2027: -$8.00)",
-      "effective_month_ar": "ديسمبر 2026",
+      "osp_diff_usd": -8.0,
+      "osp_basis_ar": "-$8.00 مقابل عُمان/دبي",
+      "effective_month_ar": "يناير 2027",
       "note_ar": "الخام القياسي الرئيسي لأرامكو السعودية للشحنات المتجهة إلى آسيا."
     },
     {
@@ -80,9 +80,9 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري وفق OSP",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": -8.0,
-      "osp_basis_ar": "-$8.00 مقابل عُمان/دبي (يناير 2027: -$9.00)",
-      "effective_month_ar": "ديسمبر 2026",
+      "osp_diff_usd": -9.0,
+      "osp_basis_ar": "-$9.00 مقابل عُمان/دبي",
+      "effective_month_ar": "يناير 2027",
       "note_ar": "خام متوسط الكثافة من أرامكو السعودية لأسواق آسيا."
     },
     {
@@ -118,9 +118,9 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري وفق OSP",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": -8.8,
-      "osp_basis_ar": "-$8.80 مقابل عُمان/دبي (يناير 2027: -$10.80)",
-      "effective_month_ar": "ديسمبر 2026",
+      "osp_diff_usd": -10.8,
+      "osp_basis_ar": "-$10.80 مقابل عُمان/دبي",
+      "effective_month_ar": "يناير 2027",
       "note_ar": "الخام التصديري الأبرز للعراق عبر موانئ البصرة لأسواق آسيا وفق تسعير شركة تسويق النفط العراقية (سومو)."
     },
     {
@@ -137,9 +137,9 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري وفق OSP",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": -11.8,
-      "osp_basis_ar": "-$11.80 مقابل عُمان/دبي",
-      "effective_month_ar": "ديسمبر 2026",
+      "osp_diff_usd": -13.0,
+      "osp_basis_ar": "-$13.00 مقابل عُمان/دبي",
+      "effective_month_ar": "يناير 2027",
       "note_ar": "الخام العراقي الثقيل عالي الكبريت؛ يُباع بخصم أكبر لتعويض تكاليف التكرير المعقدة."
     },
     {
@@ -213,9 +213,9 @@
       "pricing_type": "osp_estimated",
       "pricing_label_ar": "تقديري مرجعي",
       "benchmark": "GME_OMAN",
-      "osp_diff_usd": -8.0,
-      "osp_basis_ar": "مرتبط مرجعياً بالعربي المتوسط (-$8.00 / عُمان-دبي)",
-      "effective_month_ar": "ديسمبر 2026",
+      "osp_diff_usd": -9.0,
+      "osp_basis_ar": "مرتبط مرجعياً بالعربي المتوسط (-$9.00 / عُمان-دبي)",
+      "effective_month_ar": "يناير 2027",
       "note_ar": "لا يُتداول خام البحرين في بورصة عامة؛ ويُقيّم تاريخياً بمحاذاة تسعير الخام العربي المتوسط مقابل عُمان/دبي."
     }
   ]
